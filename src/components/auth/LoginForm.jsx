@@ -16,31 +16,23 @@ const LoginForm = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-      {/* Background with vibrant gradient */}
-      <div className="absolute inset-0 bg-gradient-to-br from-primary-400 via-accent-400 to-secondary-400 animate-pulse-slow"></div>
-      <div className="absolute inset-0 bg-gradient-to-t from-white/30 via-transparent to-white/20"></div>
-
-      {/* Floating shapes for visual interest */}
-      <div className="absolute top-20 left-20 w-32 h-32 bg-white/20 rounded-full blur-xl animate-bounce-subtle"></div>
-      <div className="absolute bottom-20 right-20 w-24 h-24 bg-primary-300/30 rounded-full blur-lg animate-bounce-subtle" style={{animationDelay: '1s'}}></div>
-
-      <div className="relative max-w-md w-full space-y-8 fade-in">
-        {/* Header with gradient text */}
+    <div className="min-h-screen flex items-center justify-center px-4 sm:px-6 lg:px-8 bg-gray-50">
+      <div className="max-w-md w-full space-y-8 fade-in">
+        {/* Header */}
         <div className="text-center">
-          <div className="mx-auto w-20 h-20 bg-gradient-to-br from-primary-500 to-accent-500 rounded-2xl flex items-center justify-center shadow-2xl mb-6">
+          <div className="mx-auto w-20 h-20 bg-blue-600 rounded-2xl flex items-center justify-center shadow-lg mb-6">
             <LogIn className="w-10 h-10 text-white" />
           </div>
-          <h2 className="text-4xl font-bold text-secondary-900 mb-2">
-            Bienvenue
+          <h2 className="text-3xl font-bold text-gray-900 mb-2">
+            Connexion
           </h2>
-          <p className="text-secondary-600 text-lg">
+          <p className="text-gray-600">
             Connectez-vous à votre compte Yallah Bakhna
           </p>
         </div>
 
         {/* Login Form Card */}
-        <div className="card-glass slide-up shadow-2xl">
+        <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-8 slide-up">
           <form className="space-y-6" onSubmit={handleSubmit}>
             {error && (
               <div className="bg-gradient-to-r from-danger-50 to-danger-100 border border-danger-200 rounded-xl p-4 slide-up">

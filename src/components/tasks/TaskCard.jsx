@@ -33,9 +33,9 @@ const TaskCard = ({ task }) => {
   const StatusIcon = status.icon;
 
   return (
-    <div className={`card hover-lift group cursor-pointer ${status.bgColor} border-2 border-transparent hover:border-primary-200`}>
+    <div className="bg-white rounded-xl shadow-md border border-gray-200 hover:shadow-lg transition-shadow cursor-pointer p-6">
       {/* Status indicator bar */}
-      <div className={`h-1 bg-gradient-to-r ${status.gradient} rounded-t-2xl mb-4`}></div>
+      <div className={`h-1 bg-blue-500 rounded-t-xl mb-4`}></div>
 
       <div className="space-y-4">
         {/* Header */}

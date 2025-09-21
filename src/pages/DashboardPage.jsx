@@ -12,29 +12,21 @@ const DashboardPage = () => {
 
   return (
     <div className="space-y-8 fade-in">
-      {/* Hero Header */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary-500 via-primary-600 to-accent-500 p-8 text-white shadow-2xl">
-        <div className="absolute inset-0 bg-black/20"></div>
-        <div className="absolute top-4 right-4 w-20 h-20 bg-white/15 rounded-full blur-xl animate-pulse-slow"></div>
-        <div className="absolute bottom-4 left-4 w-16 h-16 bg-white/15 rounded-full blur-lg animate-bounce-subtle"></div>
-
-        <div className="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
-          <div className="space-y-3">
-            <div className="flex items-center space-x-2">
-              <Sparkles className="w-6 h-6 animate-pulse" />
-              <h1 className="text-3xl font-bold text-white">
-                Bienvenue, {user?.prenom} {user?.nom}
-              </h1>
-            </div>
-            <p className="text-white text-lg flex items-center space-x-2">
-              <Target className="w-5 h-5" />
-              <span>Gérez vos tâches efficacement et atteignez vos objectifs</span>
+      {/* Header */}
+      <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-8">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+          <div className="space-y-2">
+            <h1 className="text-2xl font-bold text-gray-900">
+              Bienvenue, {user?.prenom} {user?.nom}
+            </h1>
+            <p className="text-gray-600">
+              Gérez vos tâches efficacement
             </p>
           </div>
 
           <button
             onClick={() => setShowTaskForm(true)}
-            className="btn bg-white text-primary-700 hover:bg-primary-50 shadow-lg hover:shadow-xl hover:scale-105 flex items-center space-x-2 px-6 py-3 text-base font-semibold"
+            className="btn btn-primary flex items-center space-x-2 px-6 py-3"
           >
             <Plus className="w-5 h-5" />
             <span>Nouvelle tâche</span>
@@ -42,40 +34,40 @@ const DashboardPage = () => {
         </div>
       </div>
 
-      {/* Quick Stats Overview */}
+      {/* Stats Overview */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="card-primary hover-lift">
+        <div className="bg-white rounded-xl shadow-md border border-gray-200 p-6 hover:shadow-lg transition-shadow">
           <div className="flex items-center space-x-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-success-500 to-success-600 rounded-xl flex items-center justify-center shadow-lg">
-              <TrendingUp className="w-6 h-6 text-white" />
+            <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+              <TrendingUp className="w-6 h-6 text-blue-600" />
             </div>
             <div>
-              <p className="text-sm font-medium text-success-700">Productivité</p>
-              <p className="text-2xl font-bold text-success-900">+23%</p>
+              <p className="text-sm font-medium text-gray-600">Productivité</p>
+              <p className="text-2xl font-bold text-gray-900">+23%</p>
             </div>
           </div>
         </div>
 
-        <div className="card hover-lift">
+        <div className="bg-white rounded-xl shadow-md border border-gray-200 p-6 hover:shadow-lg transition-shadow">
           <div className="flex items-center space-x-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-primary-500 to-primary-600 rounded-xl flex items-center justify-center shadow-lg">
-              <Target className="w-6 h-6 text-white" />
+            <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+              <Target className="w-6 h-6 text-blue-600" />
             </div>
             <div>
-              <p className="text-sm font-medium text-primary-700">Tâches actives</p>
-              <p className="text-2xl font-bold text-primary-900">12</p>
+              <p className="text-sm font-medium text-gray-600">Tâches actives</p>
+              <p className="text-2xl font-bold text-gray-900">12</p>
             </div>
           </div>
         </div>
 
-        <div className="card-accent hover-lift">
+        <div className="bg-white rounded-xl shadow-md border border-gray-200 p-6 hover:shadow-lg transition-shadow">
           <div className="flex items-center space-x-4">
-            <div className="w-12 h-12 bg-gradient-to-br from-accent-500 to-accent-600 rounded-xl flex items-center justify-center shadow-lg">
-              <Sparkles className="w-6 h-6 text-white" />
+            <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
+              <Sparkles className="w-6 h-6 text-blue-600" />
             </div>
             <div>
-              <p className="text-sm font-medium text-accent-700">Tâches terminées</p>
-              <p className="text-2xl font-bold text-accent-900">47</p>
+              <p className="text-sm font-medium text-gray-600">Tâches terminées</p>
+              <p className="text-2xl font-bold text-gray-900">47</p>
             </div>
           </div>
         </div>

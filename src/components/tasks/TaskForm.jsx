@@ -31,7 +31,7 @@ const TaskForm = ({ task, onClose }) => {
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 slide-up">
-      <div className="card-glass w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div className="bg-white w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl shadow-xl border border-gray-200">
         {/* Header */}
         <div className="flex justify-between items-center mb-6 pb-4 border-b border-secondary-200">
           <div className="flex items-center space-x-3">
