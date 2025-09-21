@@ -1,5 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { authService } from '../services/authService'; // Ajouter cette ligne
+import api from '../services/api'; // Assurez-vous d'importer votre instance Axios
 
 const AuthContext = createContext();
 
@@ -14,43 +16,89 @@ export const AuthProvider = ({ children }) => {
     setLoading(true);
     setError(null);
     try {
-      // Mock login - replace with actual API call
-      if (credentials.login && credentials.password) {
-        const mockUser = {
-          id: 1,
-          prenom: 'John',
-          nom: 'Doe',
-          login: credentials.login
-        };
-        setUser(mockUser);
-        localStorage.setItem('user', JSON.stringify(mockUser));
+      const response = await authService.login(credentials);
+      // Vérification de la réponse du backend
+      if (response.data && response.data.token) {
+        const { token, user } = response.data;
+        
+        // Stockage du token avec Bearer
+        const bearerToken = token.startsWith('Bearer ') ? token : `Bearer ${token}`;
+        localStorage.setItem('token', bearerToken);
+        localStorage.setItem('user', JSON.stringify(user));
+        
+        // Configuration du header Axios
+        api.defaults.headers.common['Authorization'] = bearerToken;
+        
+        setUser(user);
+        return response.data;
       } else {
-        throw new Error('Invalid credentials');
+        throw new Error('Token non reçu du serveur');
       }
     } catch (err) {
-      setError(err.message || 'Login failed');
+      const errorMessage = err.response?.data?.message || 'Erreur de connexion';
+      setError(errorMessage);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const register = async (userData) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await authService.register(userData);
+
+      if (response.status === 'success') {
+        // Registration successful, user can now login
+        return response;
+      } else {
+        throw new Error('Registration failed');
+      }
+    } catch (err) {
+      const errorMessage = err.response?.data?.message || err.message || 'Registration failed';
+      setError(errorMessage);
+      throw err;
     } finally {
       setLoading(false);
     }
   };
 
   const logout = () => {
-    setUser(null);
+    // Supprimer le token et l'utilisateur du localStorage
+    localStorage.removeItem('token');
     localStorage.removeItem('user');
+    
+    // Supprimer le header d'autorisation
+    delete api.defaults.headers.common['Authorization'];
+    
+    setUser(null);
   };
 
   useEffect(() => {
-    // Check for stored user on mount
+    // Vérifier le token au chargement
+    const token = localStorage.getItem('token');
     const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
+    
+    if (token && storedUser) {
+      try {
+        // Configurer le header par défaut
+        api.defaults.headers.common['Authorization'] = token;
+        setUser(JSON.parse(storedUser));
+      } catch (error) {
+        // En cas d'erreur, nettoyer le storage
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        setUser(null);
+      }
     }
-  }, []);
+  }, []); // Exécuter une seule fois au montage
 
   const value = {
     user,
     isAuthenticated,
     login,
+    register,
     logout,
     loading,
     error

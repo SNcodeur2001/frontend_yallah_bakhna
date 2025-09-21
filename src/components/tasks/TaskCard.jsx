@@ -1,107 +1,129 @@
-import React from 'react';
-import { Calendar, User, MoreVertical, CheckCircle, Clock, Play } from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, Edit2, Trash2, Clock, AlertCircle } from 'lucide-react';
 import { useTask } from '../../contexts/TaskContext';
+import TaskForm from './TaskForm';
 
 const TaskCard = ({ task }) => {
-  const { markAsComplete } = useTask();
+  const { markAsComplete, deleteTask } = useTask();
+  const [isLoading, setIsLoading] = useState(false);
+  const [showEditForm, setShowEditForm] = useState(false);
+  const [error, setError] = useState(null);
 
-  const statusConfig = {
-    EN_ATTENTE: {
-      icon: Clock,
-      label: 'En attente',
-      badge: 'badge-warning',
-      gradient: 'from-warning-400 to-warning-500',
-      bgColor: 'bg-warning-50'
-    },
-    EN_COURS: {
-      icon: Play,
-      label: 'En cours',
-      badge: 'badge-primary',
-      gradient: 'from-primary-400 to-primary-500',
-      bgColor: 'bg-primary-50'
-    },
-    TERMINE: {
-      icon: CheckCircle,
-      label: 'Terminé',
-      badge: 'badge-success',
-      gradient: 'from-success-400 to-success-500',
-      bgColor: 'bg-success-50'
+  const handleMarkComplete = async (e) => {
+    e.stopPropagation();
+    setIsLoading(true);
+    setError(null);
+    try {
+      await markAsComplete(task.id);
+    } catch (error) {
+      setError(error.response?.data?.message || 'Erreur lors du marquage comme terminé');
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const status = statusConfig[task.status];
-  const StatusIcon = status.icon;
+  const handleDelete = async (e) => {
+    e.stopPropagation();
+    if (window.confirm('Êtes-vous sûr de vouloir supprimer cette tâche ?')) {
+      setIsLoading(true);
+      setError(null);
+      try {
+        await deleteTask(task.id);
+      } catch (error) {
+        setError(error.response?.data?.message || 'Erreur lors de la suppression');
+      } finally {
+        setIsLoading(false);
+      }
+    }
+  };
 
   return (
-    <div className="bg-white rounded-xl shadow-md border border-gray-200 hover:shadow-lg transition-shadow cursor-pointer p-6">
-      {/* Status indicator bar */}
-      <div className={`h-1 bg-blue-500 rounded-t-xl mb-4`}></div>
+    <>
+      <div className="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200 border border-gray-200 overflow-hidden">
+        <div className="p-4">
+          {/* Affichage des erreurs */}
+          {error && (
+            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md flex items-start space-x-2">
+              <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+              <p className="text-sm text-red-600">{error}</p>
+            </div>
+          )}
 
-      <div className="space-y-4">
-        {/* Header */}
-        <div className="flex justify-between items-start">
-          <div className="flex-1 min-w-0">
-            <h3 className="text-lg font-bold text-secondary-900 truncate group-hover:text-primary-700 transition-colors">
+          {/* En-tête avec titre et status */}
+          <div className="flex justify-between items-start mb-3">
+            <h3 className="text-lg font-semibold text-gray-900 break-words flex-1 mr-3">
               {task.libelle}
             </h3>
-            <div className="flex items-center mt-2">
-              <div className={`status-indicator ${task.status === 'EN_ATTENTE' ? 'status-offline' : task.status === 'EN_COURS' ? 'status-online' : 'status-busy'}`}></div>
-              <span className={`badge ${status.badge} text-xs`}>
-                <StatusIcon className="w-3 h-3 mr-1" />
-                {status.label}
-              </span>
+            <span className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap ${
+              task.status === 'TERMINE' 
+                ? 'bg-green-100 text-green-800' 
+                : 'bg-blue-100 text-blue-800'
+            }`}>
+              {task.status === 'TERMINE' ? 'Terminé' : 'En cours'}
+            </span>
+          </div>
+
+          {/* Description */}
+          <p className="text-gray-600 mb-4 break-words">{task.description}</p>
+
+          {/* Barre d'actions */}
+          <div className="flex flex-wrap justify-between items-center gap-3 pt-3 border-t border-gray-100">
+            {/* Date et statut */}
+            <div className="flex items-center text-sm text-gray-500 whitespace-nowrap">
+              <Clock className="w-4 h-4 mr-1 flex-shrink-0" />
+              <span>{new Date(task.createdAt).toLocaleDateString()}</span>
             </div>
-          </div>
-          <button className="text-secondary-400 hover:text-secondary-600 p-1 rounded-lg hover:bg-secondary-100 transition-all duration-200 opacity-0 group-hover:opacity-100">
-            <MoreVertical className="w-4 h-4" />
-          </button>
-        </div>
 
-        {/* Description */}
-        {task.description && (
-          <div className="bg-white/50 rounded-xl p-3 border border-secondary-100">
-            <p className="text-secondary-700 text-sm line-clamp-2 leading-relaxed">
-              {task.description}
-            </p>
-          </div>
-        )}
-
-        {/* Footer */}
-        <div className="flex justify-between items-center pt-2 border-t border-secondary-100">
-          <div className="flex items-center space-x-2 text-sm text-secondary-600">
-            <div className="w-6 h-6 bg-gradient-to-br from-primary-400 to-accent-400 rounded-full flex items-center justify-center">
-              <User className="w-3 h-3 text-white" />
-            </div>
-            <span className="font-medium">Vous</span>
-          </div>
-
-          <div className="flex space-x-2">
-            {task.status !== 'TERMINE' && (
+            {/* Boutons d'action */}
+            <div className="flex items-center gap-2 flex-wrap">
+              {task.status !== 'TERMINE' && (
+                <button
+                  onClick={handleMarkComplete}
+                  disabled={isLoading}
+                  className="inline-flex items-center px-2 py-1 bg-green-50 text-green-700 text-sm font-medium rounded-md hover:bg-green-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50"
+                >
+                  <Check className="w-4 h-4" />
+                  <span className="sr-only">Terminer</span>
+                </button>
+              )}
+              
               <button
-                onClick={() => markAsComplete(task.id)}
-                className="btn btn-success text-xs px-3 py-1.5"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowEditForm(true);
+                }}
+                disabled={isLoading}
+                className="inline-flex items-center px-2 py-1 bg-blue-50 text-blue-700 text-sm font-medium rounded-md hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+                title="Modifier"
               >
-                <CheckCircle className="w-3 h-3 mr-1" />
-                Terminer
+                <Edit2 className="w-4 h-4" />
+                <span className="sr-only">Modifier</span>
               </button>
-            )}
-            <button
-              onClick={() => {/* ouvrir modal edit */}}
-              className="btn btn-secondary text-xs px-3 py-1.5"
-            >
-              Modifier
-            </button>
+
+              <button
+                onClick={handleDelete}
+                disabled={isLoading}
+                className="inline-flex items-center px-2 py-1 bg-red-50 text-red-700 text-sm font-medium rounded-md hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50"
+                title="Supprimer"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span className="sr-only">Supprimer</span>
+              </button>
+            </div>
           </div>
         </div>
-
-        {/* Progress indicator for tasks in progress */}
-        {task.status === 'EN_COURS' && (
-          <div className="w-full bg-secondary-200 rounded-full h-1.5 overflow-hidden">
-            <div className="bg-gradient-to-r from-primary-400 to-primary-500 h-full rounded-full animate-pulse" style={{width: '65%'}}></div>
-          </div>
-        )}
       </div>
-    </div>
+
+      {/* Modal de modification */}
+      {showEditForm && (
+        <TaskForm
+          task={task}
+          onClose={() => setShowEditForm(false)}
+          isEditing={true}
+          onError={(errorMessage) => setError(errorMessage)}
+        />
+      )}
+    </>
   );
 };
 

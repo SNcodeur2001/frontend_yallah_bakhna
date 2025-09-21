@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTask } from '../../contexts/TaskContext';
-import { X } from 'lucide-react';
+import { X, Check } from 'lucide-react';
 
 const TaskForm = ({ task, onClose }) => {
   const { createTask, updateTask } = useTask();
@@ -10,10 +10,12 @@ const TaskForm = ({ task, onClose }) => {
     status: task?.status || 'EN_ATTENTE'
   });
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setError(null);
 
     try {
       if (task) {
@@ -23,125 +25,106 @@ const TaskForm = ({ task, onClose }) => {
       }
       onClose();
     } catch (error) {
-      console.error('Erreur:', error);
+      setError(error.message);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 slide-up">
-      <div className="bg-white w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl shadow-xl border border-gray-200">
+    <div className="fixed inset-0 bg-gray-600 bg-opacity-50 backdrop-blur-sm flex items-center justify-center z-50">
+      <div className="bg-white rounded-xl shadow-xl max-w-md w-full mx-4 overflow-hidden">
         {/* Header */}
-        <div className="flex justify-between items-center mb-6 pb-4 border-b border-secondary-200">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-primary-500 to-accent-500 rounded-xl flex items-center justify-center shadow-lg">
-              {task ? (
-                <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                </svg>
-              ) : (
-                <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                </svg>
-              )}
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-secondary-900">
-                {task ? 'Modifier la tâche' : 'Nouvelle tâche'}
-              </h2>
-              <p className="text-sm text-secondary-600">
-                {task ? 'Mettez à jour les informations' : 'Créez une nouvelle tâche'}
-              </p>
-            </div>
-          </div>
+        <div className="bg-gray-50 px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+          <h3 className="text-lg font-semibold text-gray-900">
+            {task ? 'Modifier la tâche' : 'Nouvelle tâche'}
+          </h3>
           <button
             onClick={onClose}
-            className="w-8 h-8 bg-secondary-100 hover:bg-secondary-200 rounded-lg flex items-center justify-center transition-colors duration-200"
+            className="text-gray-400 hover:text-gray-500"
           >
-            <X className="w-4 h-4 text-secondary-600" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="space-y-5">
-            {/* Title Field */}
-            <div className="input-group">
-              <label className="form-label">Titre de la tâche *</label>
+        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+          {error && (
+            <div className="bg-red-50 text-red-700 p-4 rounded-lg text-sm">
+              {error}
+            </div>
+          )}
+
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Titre
+              </label>
               <input
                 type="text"
                 value={formData.libelle}
                 onChange={(e) => setFormData({...formData, libelle: e.target.value})}
-                className="form-input pl-12"
-                placeholder="Entrez le titre de votre tâche"
+                className="form-input block w-full"
                 required
               />
-              <div className="input-icon">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-                </svg>
-              </div>
             </div>
 
-            {/* Description Field */}
             <div>
-              <label className="form-label">Description</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Description
+              </label>
               <textarea
                 value={formData.description}
                 onChange={(e) => setFormData({...formData, description: e.target.value})}
-                className="form-input h-32 resize-none"
-                placeholder="Décrivez votre tâche en détail..."
-                rows={4}
+                className="form-input block w-full h-32"
+                placeholder="Description de la tâche..."
               />
             </div>
 
-            {/* Status Field */}
             <div>
-              <label className="form-label">Statut</label>
-              <div className="relative">
-                <select
-                  value={formData.status}
-                  onChange={(e) => setFormData({...formData, status: e.target.value})}
-                  className="form-input appearance-none pr-12"
-                >
-                  <option value="EN_ATTENTE">⏳ En attente</option>
-                  <option value="EN_COURS">▶️ En cours</option>
-                  <option value="TERMINE">✅ Terminé</option>
-                </select>
-                <div className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
-                  <svg className="w-4 h-4 text-secondary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                  </svg>
-                </div>
-              </div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Statut
+              </label>
+              <select
+                value={formData.status}
+                onChange={(e) => setFormData({...formData, status: e.target.value})}
+                className="form-input block w-full"
+              >
+                <option value="EN_ATTENTE">En attente</option>
+                <option value="EN_COURS">En cours</option>
+                <option value="TERMINE">Terminé</option>
+              </select>
             </div>
           </div>
 
           {/* Actions */}
-          <div className="flex justify-end space-x-3 pt-6 border-t border-secondary-200">
+          <div className="flex justify-end space-x-3 pt-6 border-t border-gray-200">
             <button
               type="button"
               onClick={onClose}
-              className="btn btn-secondary px-6"
+              className="btn btn-secondary"
               disabled={loading}
             >
               Annuler
             </button>
             <button
               type="submit"
+              className="btn btn-primary"
               disabled={loading}
-              className="btn btn-primary px-8"
             >
               {loading ? (
-                <>
-                  <div className="spinner w-4 h-4 mr-2"></div>
+                <span className="flex items-center">
+                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                  </svg>
                   {task ? 'Modification...' : 'Création...'}
-                </>
+                </span>
               ) : (
-                <>
-                  {task ? 'Modifier la tâche' : 'Créer la tâche'}
-                </>
+                <span className="flex items-center">
+                  <Check className="w-4 h-4 mr-2" />
+                  {task ? 'Modifier' : 'Créer'}
+                </span>
               )}
             </button>
           </div>

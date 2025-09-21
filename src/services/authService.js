@@ -2,17 +2,32 @@ import api from './api';
 
 export const authService = {
   // Login user
-  login: (credentials) => api.post('/auth/login', credentials),
+  login: async (credentials) => {
+    const response = await api.post('/auth/login', credentials);
+    return response.data;
+  },
 
   // Register user
-  register: (userData) => api.post('/auth/register', userData),
+  register: async (userData) => {
+    const response = await api.post('/auth/register', userData);
+    return response.data;
+  },
 
   // Logout user
-  logout: () => api.post('/auth/logout'),
+  logout: async () => {
+    const response = await api.post('/auth/logout');
+    return response.data;
+  },
 
   // Get current user profile
-  getProfile: () => api.get('/auth/profile'),
+  getProfile: async () => {
+    const response = await api.get('/auth/profile');
+    return response.data;
+  },
 
   // Refresh token
-  refreshToken: () => api.post('/auth/refresh')
+  refreshToken: async () => {
+    const response = await api.post('/auth/refresh');
+    return response.data;
+  }
 };

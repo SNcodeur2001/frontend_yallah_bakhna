@@ -43,11 +43,11 @@ const AppRoutes = () => (
 function App() {
   return (
     <AuthProvider>
-      <TaskProvider>
-        <Router>
+      <Router>
+        <TaskProvider>
           <AppRoutes />
-        </Router>
-      </TaskProvider>
+        </TaskProvider>
+      </Router>
     </AuthProvider>
   );
 }

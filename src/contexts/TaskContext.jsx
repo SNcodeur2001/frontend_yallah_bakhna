@@ -1,86 +1,93 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
+import { taskService } from '../services/taskService';
+import { useAuth } from './AuthContext';
 
 const TaskContext = createContext();
 
-// Mock data
-const mockTasks = [
-  {
-    id: 1,
-    libelle: 'Tâche exemple 1',
-    description: 'Description de la tâche exemple',
-    status: 'EN_COURS',
-    createdAt: new Date().toISOString()
-  },
-  {
-    id: 2,
-    libelle: 'Tâche exemple 2',
-    description: 'Une autre tâche',
-    status: 'TERMINE',
-    createdAt: new Date().toISOString()
-  }
-];
-
 export const TaskProvider = ({ children }) => {
   const [tasks, setTasks] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [filter, setFilter] = useState('ALL');
+  const { isAuthenticated } = useAuth();
 
   const fetchTasks = useCallback(async () => {
+    if (!isAuthenticated) return;
+    
     setLoading(true);
+    setError(null);
     try {
-      // Mock fetch - replace with actual API call
-      setTimeout(() => {
-        setTasks(mockTasks);
-        setLoading(false);
-      }, 500);
+      const response = await taskService.getTasks();
+      setTasks(response.data || []);
     } catch (error) {
+      setError(error.message);
       console.error('Error fetching tasks:', error);
+    } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isAuthenticated]);
+
+  // Recharger les tâches quand l'utilisateur est authentifié
+  useEffect(() => {
+    if (isAuthenticated) {
+      fetchTasks();
+    }
+  }, [isAuthenticated, fetchTasks]);
 
   const createTask = async (taskData) => {
+    setLoading(true);
+    setError(null);
     try {
-      const newTask = {
-        id: Date.now(),
-        ...taskData,
-        status: 'EN_ATTENTE',
-        createdAt: new Date().toISOString()
-      };
-      setTasks(prev => [...prev, newTask]);
-      return newTask;
+      const response = await taskService.createTask(taskData);
+      setTasks(prev => [...prev, response.data]);
+      return response.data;
     } catch (error) {
-      console.error('Error creating task:', error);
+      setError(error.message);
       throw error;
+    } finally {
+      setLoading(false);
     }
   };
 
   const updateTask = async (id, taskData) => {
+    setLoading(true);
+    setError(null);
     try {
-      setTasks(prev => prev.map(task =>
-        task.id === id ? { ...task, ...taskData } : task
+      const response = await taskService.updateTask(id, taskData);
+      setTasks(prev => prev.map(task => 
+        task.id === id ? response.data : task
       ));
+      return response.data;
     } catch (error) {
-      console.error('Error updating task:', error);
+      setError(error.message);
       throw error;
+    } finally {
+      setLoading(false);
     }
   };
 
   const deleteTask = async (id) => {
+    setError(null);
     try {
+      await taskService.deleteTask(id);
       setTasks(prev => prev.filter(task => task.id !== id));
     } catch (error) {
-      console.error('Error deleting task:', error);
+      setError(error.message);
       throw error;
     }
   };
 
   const markAsComplete = async (id) => {
+    setError(null);
     try {
-      await updateTask(id, { status: 'TERMINE' });
+      const response = await taskService.markAsComplete(id);
+      setTasks(prev => prev.map(task =>
+        task.id === id ? { ...task, status: 'TERMINE' } : task
+      ));
+      return response.data;
     } catch (error) {
-      console.error('Error marking task complete:', error);
+      setError(error.message);
       throw error;
     }
   };
@@ -90,14 +97,11 @@ export const TaskProvider = ({ children }) => {
     return tasks.filter(task => task.status === filter);
   }, [tasks, filter]);
 
-  useEffect(() => {
-    fetchTasks();
-  }, [fetchTasks]);
-
   const value = {
     tasks,
     filteredTasks,
     loading,
+    error,
     filter,
     setFilter,
     fetchTasks,
