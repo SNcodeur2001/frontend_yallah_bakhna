@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
-import { Check, Edit2, Trash2, Clock, AlertCircle } from 'lucide-react';
+import { Check, Edit2, Trash2, Clock, AlertCircle, Eye } from 'lucide-react';
 import { useTask } from '../../contexts/TaskContext';
 import TaskForm from './TaskForm';
+import { useNavigate } from 'react-router-dom';
 
 const TaskCard = ({ task }) => {
   const { markAsComplete, deleteTask } = useTask();
   const [isLoading, setIsLoading] = useState(false);
   const [showEditForm, setShowEditForm] = useState(false);
   const [error, setError] = useState(null);
+  const navigate = useNavigate();
 
   const handleMarkComplete = async (e) => {
     e.stopPropagation();
@@ -108,6 +110,18 @@ const TaskCard = ({ task }) => {
               >
                 <Trash2 className="w-4 h-4" />
                 <span className="sr-only">Supprimer</span>
+              </button>
+
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate(`/tasks/${task.id}`);
+                }}
+                className="inline-flex items-center px-2 py-1 bg-gray-50 text-gray-700 text-sm font-medium rounded-md hover:bg-gray-100"
+                title="Voir les détails"
+              >
+                <Eye className="w-4 h-4" />
+                <span className="sr-only">Détails</span>
               </button>
             </div>
           </div>

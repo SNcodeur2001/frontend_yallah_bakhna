@@ -1,19 +1,29 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Plus, Image, Download, Trash2 } from 'lucide-react';
+import { Upload, File, X, AlertCircle } from 'lucide-react';
 import { attachmentService } from '../../services/attachmentService';
-import AttachmentUpload from './AttachmentUpload';
 
 const AttachmentList = ({ taskId }) => {
   const [attachments, setAttachments] = useState([]);
-  const [showUpload, setShowUpload] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [uploading, setUploading] = useState(false);
 
   const fetchAttachments = useCallback(async () => {
+    if (!taskId) {
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
     try {
       const response = await attachmentService.getAttachments(taskId);
-      setAttachments(response.data.data);
+      // Handle different response structures
+      const attachmentsData = response.data?.data || response.data || [];
+      setAttachments(Array.isArray(attachmentsData) ? attachmentsData : []);
     } catch (error) {
-      console.error('Erreur:', error);
+      setError(error.message);
+      setAttachments([]); // Ensure attachments is always an array
     } finally {
       setLoading(false);
     }
@@ -23,94 +33,161 @@ const AttachmentList = ({ taskId }) => {
     fetchAttachments();
   }, [fetchAttachments]);
 
-  const handleDelete = async (attachmentId) => {
-    if (confirm('Supprimer cette pièce jointe ?')) {
+  const handleFileUpload = async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    // Validation de la taille et du type
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Le fichier ne doit pas dépasser 5 Mo');
+      return;
+    }
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'application/pdf'];
+    if (!allowedTypes.includes(file.type)) {
+      setError('Type de fichier non supporté. Utilisez JPG, PNG ou PDF');
+      return;
+    }
+
+    setUploading(true);
+    setError(null);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const response = await attachmentService.upload(taskId, formData);
+      // Handle different response structures
+      const newAttachment = response.data?.data || response.data;
+      if (newAttachment) {
+        setAttachments([...attachments, newAttachment]);
+      }
+    } catch (error) {
+      setError(error.message || 'Erreur lors de l\'upload du fichier');
+    } finally {
+      setUploading(false);
+      event.target.value = ''; // Reset input
+    }
+  };
+
+  const handleRemoveAttachment = async (attachmentId) => {
+    if (window.confirm('Êtes-vous sûr de vouloir supprimer cette pièce jointe ?')) {
       try {
         await attachmentService.delete(attachmentId);
         setAttachments(attachments.filter(a => a.id !== attachmentId));
-      } catch {
-        alert('Erreur lors de la suppression');
+      } catch (error) {
+        setError(error.message);
       }
     }
   };
 
-  const formatFileSize = (bytes) => {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  // Rendu de l'erreur avec un style adapté au type
+  const renderError = () => {
+    if (!error) return null;
+
+    const errorStyles = {
+      validation: 'bg-orange-50 border-orange-200 text-orange-700',
+      auth: 'bg-red-50 border-red-200 text-red-700',
+      permission: 'bg-yellow-50 border-yellow-200 text-yellow-700',
+      api: 'bg-red-50 border-red-200 text-red-700',
+      unknown: 'bg-gray-50 border-gray-200 text-gray-700'
+    };
+
+    return (
+      <div className={`border rounded-lg p-4 mb-4 ${errorStyles[error.type] || errorStyles.unknown}`}>
+        <div className="flex items-start space-x-2">
+          <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+          <div className="flex-1">
+            <p className="text-sm font-medium">{error}</p>
+            {error.errors && (
+              <ul className="mt-2 text-sm list-disc list-inside">
+                {error.errors.map((err, index) => (
+                  <li key={index}>{err.message}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <button
+            onClick={() => setError(null)}
+            className="flex-shrink-0 text-gray-400 hover:text-gray-500"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+    );
   };
 
-  if (loading) return <div>Chargement...</div>;
+  if (!taskId) {
+    return (
+      <div className="text-center py-12">
+        <Upload className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+        <h3 className="text-lg font-medium text-gray-900 mb-2">Gestion des pièces jointes</h3>
+        <p className="text-gray-600">
+          Sélectionnez une tâche dans l'onglet "Tâches" pour gérer ses pièces jointes.
+        </p>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center p-4">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
+      {renderError()}
+
       <div className="flex justify-between items-center">
         <h3 className="text-lg font-medium">Pièces jointes</h3>
-        <button
-          onClick={() => setShowUpload(!showUpload)}
-          className="btn btn-primary flex items-center space-x-2"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Ajouter fichier</span>
-        </button>
+        <label className="inline-flex items-center px-3 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 cursor-pointer">
+          <Upload className="w-4 h-4 mr-2" />
+          <span>Ajouter un fichier</span>
+          <input
+            type="file"
+            className="hidden"
+            onChange={handleFileUpload}
+            disabled={uploading}
+          />
+        </label>
       </div>
-
-      {showUpload && (
-        <AttachmentUpload
-          taskId={taskId}
-          onUpload={(newAttachment) => {
-            setAttachments([...attachments, newAttachment]);
-            setShowUpload(false);
-          }}
-        />
-      )}
 
       {attachments.length === 0 ? (
         <p className="text-gray-500 text-center py-4">Aucune pièce jointe</p>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2">
           {attachments.map((attachment) => (
-            <div key={attachment.id} className="border rounded-lg p-4 space-y-3">
-              <div className="aspect-square bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden">
-                <img
-                  src={`http://localhost:3000${attachment.url}`}
-                  alt={attachment.originalName}
-                  className="w-full h-full object-cover"
-                  onError={(e) => {
-                    e.target.style.display = 'none';
-                    e.target.nextSibling.style.display = 'flex';
-                  }}
-                />
-                <div className="hidden w-full h-full items-center justify-center">
-                  <Image className="w-8 h-8 text-gray-400" />
+            <div
+              key={attachment.id}
+              className="flex items-center justify-between p-3 border rounded-lg bg-gray-50"
+            >
+              <div className="flex items-center space-x-3">
+                <File className="w-5 h-5 text-gray-400" />
+                <div>
+                  <p className="font-medium truncate">{attachment.filename}</p>
+                  <p className="text-sm text-gray-500">
+                    {Math.round(attachment.size / 1024)} Ko
+                  </p>
                 </div>
               </div>
-              
-              <div className="space-y-1">
-                <p className="text-sm font-medium truncate">{attachment.originalName}</p>
-                <p className="text-xs text-gray-500">{formatFileSize(attachment.size)}</p>
-              </div>
-
-              <div className="flex justify-between">
-                <a
-                  href={`http://localhost:3000${attachment.url}`}
-                  download
-                  className="text-primary-500 hover:text-primary-600 text-sm"
-                >
-                  <Download className="w-4 h-4 inline mr-1" />
-                  Télécharger
-                </a>
-                <button
-                  onClick={() => handleDelete(attachment.id)}
-                  className="text-red-500 hover:text-red-600"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
+              <button
+                onClick={() => handleRemoveAttachment(attachment.id)}
+                className="text-red-500 hover:text-red-700 p-1"
+                title="Supprimer"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
           ))}
+        </div>
+      )}
+
+      {uploading && (
+        <div className="flex justify-center items-center py-4">
+          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-500"></div>
+          <span className="ml-2 text-sm text-gray-600">Envoi en cours...</span>
         </div>
       )}
     </div>

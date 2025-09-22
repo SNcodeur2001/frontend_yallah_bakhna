@@ -1,4 +1,5 @@
 import api from './api';
+import { formatError } from '../utils/errorHandler';
 
 export const taskService = {
   // Get all tasks
@@ -62,6 +63,81 @@ export const taskService = {
     } catch (error) {
       console.error('Erreur markAsComplete:', error.response?.data);
       throw error;
+    }
+  },
+
+  // Permissions
+  getTaskPermissions: async (taskId) => {
+    try {
+      const response = await api.get(`/taches/${taskId}/permissions`);
+      return response.data;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Erreur lors de la récupération des permissions');
+    }
+  },
+
+  addPermission: async (taskId, data) => {
+    try {
+      const response = await api.post(`/taches/${taskId}/permissions`, data);
+      return response.data;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Erreur lors de l\'ajout de la permission');
+    }
+  },
+
+  removePermission: async (taskId, userId) => {
+    try {
+      const response = await api.delete(`/taches/${taskId}/permissions/${userId}`);
+      return response.data;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Erreur lors de la suppression de la permission');
+    }
+  },
+
+  // Attachments
+  getAttachments: async (taskId) => {
+    try {
+      const response = await api.get(`/taches/${taskId}/attachments`);
+      return response.data;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Erreur lors de la récupération des pièces jointes');
+    }
+  },
+
+  addAttachment: async (taskId, file) => {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      const response = await api.post(`/taches/${taskId}/attachments`, formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      return response.data;
+    } catch (error) {
+      const formattedError = formatError(error);
+      throw formattedError;
+    }
+  },
+
+  removeAttachment: async (attachmentId) => {
+    try {
+      const response = await api.delete(`/taches/attachments/${attachmentId}`);
+      return response.data;
+    } catch (error) {
+      const formattedError = formatError(error);
+      throw formattedError;
+    }
+  },
+
+  // Get all users (for permissions dropdown)
+  getUsers: async () => {
+    try {
+      const response = await api.get('/users');
+      return response.data;
+    } catch (error) {
+      throw new Error(error.response?.data?.message || 'Erreur lors de la récupération des utilisateurs');
     }
   }
 };

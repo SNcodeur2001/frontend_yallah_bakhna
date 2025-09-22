@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Edit, Trash2, Users, Paperclip } from "lucide-react";
-import { taskService } from "../services/taskService";
+import { useTask } from "../contexts/TaskContext";
 import PermissionsList from "../components/permissions/PermissionsList";
 import AttachmentList from "../components/attachements/AttachmentList";
 import LoadingSpinner from "../components/common/LoadingSpinner";
@@ -9,24 +9,21 @@ import LoadingSpinner from "../components/common/LoadingSpinner";
 const TaskDetailsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { tasks } = useTask();
   const [task, setTask] = useState(null);
   const [activeTab, setActiveTab] = useState("details");
   const [loading, setLoading] = useState(true);
 
-  const fetchTask = useCallback(async () => {
-    try {
-      const response = await taskService.getTaskById(id);
-      setTask(response.data.data);
-    } catch (error) {
-      console.error("Erreur:", error);
-    } finally {
-      setLoading(false);
-    }
-  }, [id]);
-
   useEffect(() => {
-    fetchTask();
-  }, [fetchTask]);
+    // Find task from context instead of API
+    const taskId = parseInt(id);
+    const foundTask = tasks.find(t => t.id === taskId);
+
+    if (foundTask) {
+      setTask(foundTask);
+    }
+    setLoading(false);
+  }, [id, tasks]);
 
   const tabs = [
     { id: "details", label: "Détails", icon: Edit },
