@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
 import { taskService } from '../services/taskService';
 import { useAuth } from './AuthContext';
+import { formatError } from '../utils/errorHandler';
 
 const TaskContext = createContext();
 
@@ -21,7 +22,8 @@ export const TaskProvider = ({ children }) => {
       const response = await taskService.getTasks();
       setTasks(response.data || []);
     } catch (error) {
-      setError(error.message);
+      const formattedError = formatError(error);
+      setError(formattedError.message);
       console.error('Error fetching tasks:', error);
     } finally {
       setLoading(false);
@@ -43,7 +45,8 @@ export const TaskProvider = ({ children }) => {
       setTasks(prev => [...prev, response.data]);
       return response.data;
     } catch (error) {
-      setError(error.message);
+      const formattedError = formatError(error);
+      setError(formattedError.message);
       throw error;
     } finally {
       setLoading(false);
@@ -55,12 +58,16 @@ export const TaskProvider = ({ children }) => {
     setError(null);
     try {
       const response = await taskService.updateTask(id, taskData);
-      setTasks(prev => prev.map(task => 
+      setTasks(prev => prev.map(task =>
         task.id === id ? response.data : task
       ));
       return response.data;
     } catch (error) {
-      setError(error.message);
+      if (error.response?.status === 403) {
+        setError(error.response.data.message || 'Vous n\'avez pas la permission de modifier cette tâche');
+      } else {
+        setError('Une erreur est survenue lors de la modification de la tâche');
+      }
       throw error;
     } finally {
       setLoading(false);
@@ -73,7 +80,8 @@ export const TaskProvider = ({ children }) => {
       await taskService.deleteTask(id);
       setTasks(prev => prev.filter(task => task.id !== id));
     } catch (error) {
-      setError(error.message);
+      const formattedError = formatError(error);
+      setError(formattedError.message);
       throw error;
     }
   };
@@ -87,9 +95,14 @@ export const TaskProvider = ({ children }) => {
       ));
       return response.data;
     } catch (error) {
-      setError(error.message);
+      const formattedError = formatError(error);
+      setError(formattedError.message);
       throw error;
     }
+  };
+
+  const clearError = () => {
+    setError(null);
   };
 
   const filteredTasks = useMemo(() => {
@@ -108,7 +121,8 @@ export const TaskProvider = ({ children }) => {
     createTask,
     updateTask,
     deleteTask,
-    markAsComplete
+    markAsComplete,
+    clearError
   };
 
   return (

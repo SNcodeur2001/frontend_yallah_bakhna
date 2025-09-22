@@ -1,9 +1,7 @@
 import axios from 'axios';
-import { authService } from './authService'; // Correction du chemin d'importation
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3000/api',
-  timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
   }
@@ -14,52 +12,35 @@ api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token');
     if (token) {
-      config.headers['Authorization'] = token;
+      config.headers.Authorization = token;
     }
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
 // Intercepteur pour les réponses
 api.interceptors.response.use(
   (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-
-    // Si erreur 403 ou 401
-    if ((error.response?.status === 403 || error.response?.status === 401) && !originalRequest._retry) {
-      originalRequest._retry = true;
-      
-      // Redirection vers login si pas de token
-      const token = localStorage.getItem('token');
-      if (!token) {
-        window.location.href = '/login';
-        return Promise.reject(error);
-      }
-
-      // Tentative de rafraîchissement du token
-      try {
-        const response = await authService.refreshToken();
-        const { token: newToken } = response.data;
-        
-        localStorage.setItem('token', `Bearer ${newToken}`);
-        api.defaults.headers.common['Authorization'] = `Bearer ${newToken}`;
-        
-        // Réessayer la requête originale avec le nouveau token
-        originalRequest.headers['Authorization'] = `Bearer ${newToken}`;
-        return api(originalRequest);
-      } catch (refreshError) {
-        // Si le rafraîchissement échoue, déconnexion
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        window.location.href = '/login';
-        return Promise.reject(refreshError);
-      }
-    }
+  (error) => {
+    const status = error.response?.status;
     
+    // Ne déconnectez que pour les erreurs d'authentification expirée
+    if (status === 401 && error.response?.data?.code === 'TOKEN_EXPIRED') {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
+      return Promise.reject(error);
+    }
+
+    // Pour les erreurs 403, retournez simplement l'erreur
+    if (status === 403) {
+      return Promise.reject({
+        ...error,
+        message: error.response?.data?.message || 'Vous n\'avez pas les permissions nécessaires'
+      });
+    }
+
     return Promise.reject(error);
   }
 );

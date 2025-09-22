@@ -1,20 +1,33 @@
 import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { useTask } from '../contexts/TaskContext';
 import TaskStats from '../components/tasks/TaskStats';
 import TaskList from '../components/tasks/TaskList';
 import TaskForm from '../components/tasks/TaskForm';
 import TaskFilters from '../components/tasks/TaskFilters';
 import PermissionsList from '../components/permissions/PermissionsList';
 import AttachmentList from '../components/attachements/AttachmentList';
+import ErrorMessage from '../components/common/ErrorMessage';
 import { Plus, Users, Paperclip, CheckSquare } from 'lucide-react';
 
 const DashboardPage = () => {
   const { user } = useAuth();
+  const { error: taskError, clearError } = useTask();
   const [showTaskForm, setShowTaskForm] = useState(false);
   const [activeSection, setActiveSection] = useState('tasks');
 
   return (
     <div className="space-y-8 fade-in">
+      {/* Error Message for Task Operations */}
+      {taskError && (
+        <ErrorMessage
+          message={taskError}
+          type="error"
+          dismissible
+          onDismiss={clearError}
+        />
+      )}
+
       {/* Header */}
       <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-8">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">

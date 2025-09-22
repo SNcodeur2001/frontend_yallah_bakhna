@@ -8,6 +8,7 @@ import ErrorMessage, { FieldError, SuccessMessage } from '../common/ErrorMessage
 const TaskForm = ({ task, onClose }) => {
   const { createTask, updateTask } = useTask();
   const [successMessage, setSuccessMessage] = useState('');
+  const [error, setError] = useState(null);
 
   const {
     values,
@@ -37,20 +38,23 @@ const TaskForm = ({ task, onClose }) => {
   );
 
   const onSubmit = async (formData) => {
+    setError(null);
     try {
       if (task) {
         await updateTask(task.id, formData);
         setSuccessMessage('Tâche modifiée avec succès !');
+        setTimeout(() => {
+          onClose();
+        }, 1500);
       } else {
         await createTask(formData);
         setSuccessMessage('Tâche créée avec succès !');
+        setTimeout(() => {
+          onClose();
+        }, 1500);
       }
-      
-      setTimeout(() => {
-        onClose();
-      }, 1500);
     } catch (error) {
-      // Handle specific validation errors from server
+      // Gérer les erreurs de validation
       if (error.response?.data?.errors) {
         error.response.data.errors.forEach(err => {
           if (err.field) {
@@ -58,7 +62,11 @@ const TaskForm = ({ task, onClose }) => {
           }
         });
       }
-      throw error;
+      
+      // Gérer les erreurs de permission
+      if (error.response?.status === 403) {
+        setError(error.response.data.message || 'Vous n\'avez pas la permission de modifier cette tâche');
+      }
     }
   };
 
@@ -77,6 +85,20 @@ const TaskForm = ({ task, onClose }) => {
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        {/* Error Message */}
+        {error && (
+          <div className="p-4 bg-red-50 border-l-4 border-red-400">
+            <div className="flex">
+              <div className="flex-shrink-0">
+                <AlertCircle className="h-5 w-5 text-red-400" />
+              </div>
+              <div className="ml-3">
+                <p className="text-sm text-red-700">{error}</p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Form */}
         <form className="p-6 space-y-6">
