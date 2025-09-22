@@ -2,41 +2,62 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { UserPlus, Eye, EyeOff, Mail, User, Lock } from 'lucide-react';
+import { useFormValidation } from '../../hooks/useFormValidation';
+import { ValidationSchemas } from '../../utils/validation';
+import ErrorMessage, { FieldError, SuccessMessage } from '../common/ErrorMessage';
 
 const RegisterForm = () => {
   const navigate = useNavigate();
   const { register, loading, error } = useAuth();
-  const [formData, setFormData] = useState({
-    prenom: '',
-    nom: '',
-    email: '',
-    login: '',
-    password: '',
-    confirmPassword: ''
-  });
   const [showPassword, setShowPassword] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    // Vérification des mots de passe
-    if (formData.password !== formData.confirmPassword) {
-      // Handle error - you might want to add error state
-      return;
+  const {
+    values,
+    errors,
+    touched,
+    isValid,
+    handleChange,
+    handleBlur,
+    handleSubmit,
+    getFieldProps,
+    getFieldErrorMessage,
+    hasFieldError,
+    setFieldError
+  } = useFormValidation(
+    {
+      prenom: '',
+      nom: '',
+      email: '',
+      login: '',
+      password: '',
+      confirmPassword: ''
+    },
+    ValidationSchemas.register,
+    {
+      validateOnChange: true,
+      validateOnBlur: true,
+      validateOnSubmit: true
     }
+  );
 
+  const onSubmit = async (formData) => {
     try {
       await register(formData);
-      navigate('/login');
+      setSuccessMessage('Inscription réussie ! Vous pouvez maintenant vous connecter.');
+      setTimeout(() => {
+        navigate('/login');
+      }, 2000);
     } catch (err) {
-      // Error handled by useAuth
+      // Handle specific validation errors from server
+      if (err.response?.data?.errors) {
+        err.response.data.errors.forEach(error => {
+          if (error.field) {
+            setFieldError(error.field, error.message);
+          }
+        });
+      }
+      throw err; // Re-throw to let useAuth handle it
     }
   };
 
@@ -59,10 +80,16 @@ const RegisterForm = () => {
         {/* Register Form Card */}
         <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-8 slide-up">
           <form className="space-y-6" onSubmit={handleSubmit}>
+            {successMessage && (
+              <SuccessMessage message={successMessage} className="slide-up" />
+            )}
+            
             {error && (
-              <div className="bg-red-50 border border-red-200 rounded-xl p-4 slide-up">
-                <p className="text-sm text-red-700 font-medium">{error}</p>
-              </div>
+              <ErrorMessage
+                message={error}
+                type="error"
+                className="slide-up"
+              />
             )}
 
             <div className="space-y-5">
@@ -74,14 +101,14 @@ const RegisterForm = () => {
                       name="prenom"
                       type="text"
                       required
-                      className="form-input pl-12"
+                      {...getFieldProps('prenom')}
+                      className={`form-input pl-12 ${hasFieldError('prenom') ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
                       placeholder="Votre prénom"
-                      value={formData.prenom}
-                      onChange={handleChange}
                     />
                     <div className="input-icon">
                       <User className="w-5 h-5" />
                     </div>
+                    <FieldError error={getFieldErrorMessage('prenom')} />
                   </div>
                 </div>
 
@@ -92,14 +119,14 @@ const RegisterForm = () => {
                       name="nom"
                       type="text"
                       required
-                      className="form-input pl-12"
+                      {...getFieldProps('nom')}
+                      className={`form-input pl-12 ${hasFieldError('nom') ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
                       placeholder="Votre nom"
-                      value={formData.nom}
-                      onChange={handleChange}
                     />
                     <div className="input-icon">
                       <User className="w-5 h-5" />
                     </div>
+                    <FieldError error={getFieldErrorMessage('nom')} />
                   </div>
                 </div>
               </div>
@@ -111,14 +138,14 @@ const RegisterForm = () => {
                     name="email"
                     type="email"
                     required
-                    className="form-input pl-12"
+                    {...getFieldProps('email')}
+                    className={`form-input pl-12 ${hasFieldError('email') ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
                     placeholder="votre@email.com"
-                    value={formData.email}
-                    onChange={handleChange}
                   />
                   <div className="input-icon">
                     <Mail className="w-5 h-5" />
                   </div>
+                  <FieldError error={getFieldErrorMessage('email')} />
                 </div>
               </div>
 
@@ -129,14 +156,14 @@ const RegisterForm = () => {
                     name="login"
                     type="text"
                     required
-                    className="form-input pl-12"
+                    {...getFieldProps('login')}
+                    className={`form-input pl-12 ${hasFieldError('login') ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
                     placeholder="votre_login"
-                    value={formData.login}
-                    onChange={handleChange}
                   />
                   <div className="input-icon">
                     <User className="w-5 h-5" />
                   </div>
+                  <FieldError error={getFieldErrorMessage('login')} />
                 </div>
               </div>
 
@@ -147,10 +174,9 @@ const RegisterForm = () => {
                     name="password"
                     type={showPassword ? 'text' : 'password'}
                     required
-                    className="form-input pr-12"
+                    {...getFieldProps('password')}
+                    className={`form-input pr-12 ${hasFieldError('password') ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
                     placeholder="••••••••"
-                    value={formData.password}
-                    onChange={handleChange}
                   />
                   <button
                     type="button"
@@ -166,6 +192,7 @@ const RegisterForm = () => {
                   <div className="input-icon">
                     <Lock className="w-5 h-5" />
                   </div>
+                  <FieldError error={getFieldErrorMessage('password')} />
                 </div>
               </div>
 
@@ -176,22 +203,23 @@ const RegisterForm = () => {
                     name="confirmPassword"
                     type="password"
                     required
-                    className="form-input pl-12"
+                    {...getFieldProps('confirmPassword')}
+                    className={`form-input pl-12 ${hasFieldError('confirmPassword') ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
                     placeholder="••••••••"
-                    value={formData.confirmPassword}
-                    onChange={handleChange}
                   />
                   <div className="input-icon">
                     <Lock className="w-5 h-5" />
                   </div>
+                  <FieldError error={getFieldErrorMessage('confirmPassword')} />
                 </div>
               </div>
             </div>
 
             <button
               type="submit"
-              disabled={loading}
-              className="w-full btn btn-primary text-base font-semibold"
+              disabled={loading || !isValid}
+              onClick={handleSubmit(onSubmit)}
+              className="w-full btn btn-primary text-base font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <>

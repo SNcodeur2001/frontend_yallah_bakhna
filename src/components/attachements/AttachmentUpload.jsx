@@ -1,10 +1,14 @@
 import React, { useState, useRef } from 'react';
-import { Upload, X, Image } from 'lucide-react';
+import { Upload, X, Image, AlertCircle } from 'lucide-react';
 import { attachmentService } from '../../services/attachmentService';
+import { validateFile } from '../../utils/validation';
+import ErrorMessage, { SuccessMessage } from '../common/ErrorMessage';
 
 const AttachmentUpload = ({ taskId, onUpload }) => {
   const [dragActive, setDragActive] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
   const fileInputRef = useRef(null);
 
   const handleDrop = async (e) => {
@@ -22,16 +26,22 @@ const AttachmentUpload = ({ taskId, onUpload }) => {
     if (files.length > 0) {
       await uploadFile(files[0]);
     }
+    // Reset input value to allow selecting the same file again
+    e.target.value = '';
+  };
+
+  const clearMessages = () => {
+    setError(null);
+    setSuccess(null);
   };
 
   const uploadFile = async (file) => {
-    if (!file.type.startsWith('image/')) {
-      alert('Seules les images sont autorisées');
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) { // 5MB
-      alert('Le fichier est trop volumineux (max 5MB)');
+    clearMessages();
+    
+    // Validate file
+    const validationErrors = validateFile(file);
+    if (validationErrors.length > 0) {
+      setError(validationErrors[0].message);
       return;
     }
 
@@ -41,9 +51,25 @@ const AttachmentUpload = ({ taskId, onUpload }) => {
       formData.append('file', file);
 
       const response = await attachmentService.upload(taskId, formData);
+      setSuccess(`Fichier "${file.name}" uploadé avec succès !`);
       onUpload?.(response.data.data);
-    } catch {
-      alert('Erreur lors de l\'upload');
+      
+      // Clear success message after 3 seconds
+      setTimeout(() => setSuccess(null), 3000);
+    } catch (uploadError) {
+      let errorMessage = 'Erreur lors de l\'upload du fichier';
+      
+      if (uploadError.response?.data?.message) {
+        errorMessage = uploadError.response.data.message;
+      } else if (uploadError.response?.status === 413) {
+        errorMessage = 'Le fichier est trop volumineux pour être uploadé';
+      } else if (uploadError.response?.status === 415) {
+        errorMessage = 'Type de fichier non supporté';
+      } else if (uploadError.message) {
+        errorMessage = uploadError.message;
+      }
+      
+      setError(errorMessage);
     } finally {
       setUploading(false);
     }
@@ -51,16 +77,34 @@ const AttachmentUpload = ({ taskId, onUpload }) => {
 
   return (
     <div className="space-y-4">
+      {error && (
+        <ErrorMessage
+          message={error}
+          type="error"
+          dismissible
+          onDismiss={() => setError(null)}
+        />
+      )}
+      
+      {success && (
+        <SuccessMessage
+          message={success}
+        />
+      )}
+      
       <div
         className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
-          dragActive 
-            ? 'border-primary-500 bg-primary-50' 
+          dragActive
+            ? 'border-primary-500 bg-primary-50'
+            : error
+            ? 'border-red-300 bg-red-50'
             : 'border-gray-300 hover:border-gray-400'
-        }`}
+        } ${uploading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
         onDrop={handleDrop}
         onDragOver={(e) => e.preventDefault()}
         onDragEnter={() => setDragActive(true)}
         onDragLeave={() => setDragActive(false)}
+        onClick={() => !uploading && fileInputRef.current?.click()}
       >
         <input
           ref={fileInputRef}
@@ -71,25 +115,35 @@ const AttachmentUpload = ({ taskId, onUpload }) => {
         />
         
         <div className="space-y-2">
-          <Upload className="w-8 h-8 text-gray-400 mx-auto" />
+          {error ? (
+            <AlertCircle className="w-8 h-8 text-red-400 mx-auto" />
+          ) : (
+            <Upload className="w-8 h-8 text-gray-400 mx-auto" />
+          )}
           <p className="text-sm text-gray-600">
-            Glissez une image ici ou{' '}
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              className="text-primary-500 hover:text-primary-600"
-              disabled={uploading}
-            >
-              parcourez
-            </button>
+            {uploading ? (
+              'Upload en cours...'
+            ) : (
+              <>
+                Glissez une image ici ou{' '}
+                <span className="text-primary-500 hover:text-primary-600 font-medium">
+                  cliquez pour parcourir
+                </span>
+              </>
+            )}
           </p>
-          <p className="text-xs text-gray-500">PNG, JPG jusqu'à 5MB</p>
+          <p className="text-xs text-gray-500">
+            Formats supportés: PNG, JPG, GIF, WebP (max 5MB)
+          </p>
         </div>
       </div>
 
       {uploading && (
-        <div className="flex items-center justify-center py-2">
-          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-500"></div>
-          <span className="ml-2 text-sm text-gray-600">Upload en cours...</span>
+        <div className="flex items-center justify-center py-3 bg-blue-50 rounded-lg border border-blue-200">
+          <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-primary-500"></div>
+          <span className="ml-3 text-sm font-medium text-blue-700">
+            Upload en cours, veuillez patienter...
+          </span>
         </div>
       )}
     </div>

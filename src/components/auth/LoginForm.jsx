@@ -1,18 +1,53 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { Eye, EyeOff, LogIn } from 'lucide-react';
+import { useFormValidation } from '../../hooks/useFormValidation';
+import { ValidationSchemas } from '../../utils/validation';
+import ErrorMessage, { FieldError } from '../common/ErrorMessage';
 
 const LoginForm = () => {
   const { login, loading, error } = useAuth();
-  const [formData, setFormData] = useState({
-    login: '',
-    password: ''
-  });
   const [showPassword, setShowPassword] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    await login(formData);
+  const {
+    values,
+    errors,
+    touched,
+    isValid,
+    handleChange,
+    handleBlur,
+    handleSubmit,
+    getFieldProps,
+    getFieldErrorMessage,
+    hasFieldError,
+    setFieldError
+  } = useFormValidation(
+    {
+      login: '',
+      password: ''
+    },
+    ValidationSchemas.login,
+    {
+      validateOnChange: true,
+      validateOnBlur: true,
+      validateOnSubmit: true
+    }
+  );
+
+  const onSubmit = async (formData) => {
+    try {
+      await login(formData);
+    } catch (err) {
+      // Handle specific validation errors from server
+      if (err.response?.data?.errors) {
+        err.response.data.errors.forEach(error => {
+          if (error.field) {
+            setFieldError(error.field, error.message);
+          }
+        });
+      }
+      throw err; // Re-throw to let useAuth handle it
+    }
   };
 
   return (
@@ -35,9 +70,11 @@ const LoginForm = () => {
         <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-8 slide-up">
           <form className="space-y-6" onSubmit={handleSubmit}>
             {error && (
-              <div className="bg-gradient-to-r from-danger-50 to-danger-100 border border-danger-200 rounded-xl p-4 slide-up">
-                <p className="text-sm text-danger-700 font-medium">{error}</p>
-              </div>
+              <ErrorMessage
+                message={error}
+                type="error"
+                className="slide-up"
+              />
             )}
 
             <div className="space-y-5">
@@ -46,9 +83,8 @@ const LoginForm = () => {
                 <div className="relative">
                   <input
                     type="email"
-                    value={formData.login}
-                    onChange={(e) => setFormData({...formData, login: e.target.value})}
-                    className="form-input pl-12"
+                    {...getFieldProps('login')}
+                    className={`form-input pl-12 ${hasFieldError('login') ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
                     placeholder="votre@email.com"
                     required
                   />
@@ -57,6 +93,7 @@ const LoginForm = () => {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207" />
                     </svg>
                   </div>
+                  <FieldError error={getFieldErrorMessage('login')} />
                 </div>
               </div>
 
@@ -65,9 +102,8 @@ const LoginForm = () => {
                 <div className="relative">
                   <input
                     type={showPassword ? 'text' : 'password'}
-                    value={formData.password}
-                    onChange={(e) => setFormData({...formData, password: e.target.value})}
-                    className="form-input pr-12"
+                    {...getFieldProps('password')}
+                    className={`form-input pr-12 ${hasFieldError('password') ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
                     placeholder="••••••••"
                     required
                   />
@@ -87,14 +123,16 @@ const LoginForm = () => {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                     </svg>
                   </div>
+                  <FieldError error={getFieldErrorMessage('password')} />
                 </div>
               </div>
             </div>
 
             <button
               type="submit"
-              disabled={loading}
-              className="w-full btn btn-primary text-base font-semibold"
+              disabled={loading || !isValid}
+              onClick={handleSubmit(onSubmit)}
+              className="w-full btn btn-primary text-base font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <>

@@ -1,7 +1,8 @@
 /* eslint-disable react-refresh/only-export-components */
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { authService } from '../services/authService'; // Ajouter cette ligne
-import api from '../services/api'; // Assurez-vous d'importer votre instance Axios
+import { authService } from '../services/authService';
+import api from '../services/api';
+import { formatError, getErrorMessage } from '../utils/errorHandler';
 
 const AuthContext = createContext();
 
@@ -35,8 +36,8 @@ export const AuthProvider = ({ children }) => {
         throw new Error('Token non reçu du serveur');
       }
     } catch (err) {
-      const errorMessage = err.response?.data?.message || 'Erreur de connexion';
-      setError(errorMessage);
+      const formattedError = formatError(err);
+      setError(formattedError.message);
       throw err;
     } finally {
       setLoading(false);
@@ -56,8 +57,8 @@ export const AuthProvider = ({ children }) => {
         throw new Error('Registration failed');
       }
     } catch (err) {
-      const errorMessage = err.response?.data?.message || err.message || 'Registration failed';
-      setError(errorMessage);
+      const formattedError = formatError(err);
+      setError(formattedError.message);
       throw err;
     } finally {
       setLoading(false);

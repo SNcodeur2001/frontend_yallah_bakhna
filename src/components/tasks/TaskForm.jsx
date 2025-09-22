@@ -1,33 +1,64 @@
 import React, { useState } from 'react';
 import { useTask } from '../../contexts/TaskContext';
 import { X, Check } from 'lucide-react';
+import { useFormValidation } from '../../hooks/useFormValidation';
+import { ValidationSchemas } from '../../utils/validation';
+import ErrorMessage, { FieldError, SuccessMessage } from '../common/ErrorMessage';
 
 const TaskForm = ({ task, onClose }) => {
   const { createTask, updateTask } = useTask();
-  const [formData, setFormData] = useState({
-    libelle: task?.libelle || '',
-    description: task?.description || '',
-    status: task?.status || 'EN_ATTENTE'
-  });
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [successMessage, setSuccessMessage] = useState('');
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
+  const {
+    values,
+    errors,
+    touched,
+    isValid,
+    isSubmitting,
+    handleChange,
+    handleBlur,
+    handleSubmit,
+    getFieldProps,
+    getFieldErrorMessage,
+    hasFieldError,
+    setFieldError
+  } = useFormValidation(
+    {
+      libelle: task?.libelle || '',
+      description: task?.description || '',
+      status: task?.status || 'EN_ATTENTE'
+    },
+    ValidationSchemas.task,
+    {
+      validateOnChange: true,
+      validateOnBlur: true,
+      validateOnSubmit: true
+    }
+  );
 
+  const onSubmit = async (formData) => {
     try {
       if (task) {
         await updateTask(task.id, formData);
+        setSuccessMessage('Tâche modifiée avec succès !');
       } else {
         await createTask(formData);
+        setSuccessMessage('Tâche créée avec succès !');
       }
-      onClose();
+      
+      setTimeout(() => {
+        onClose();
+      }, 1500);
     } catch (error) {
-      setError(error.message);
-    } finally {
-      setLoading(false);
+      // Handle specific validation errors from server
+      if (error.response?.data?.errors) {
+        error.response.data.errors.forEach(err => {
+          if (err.field) {
+            setFieldError(err.field, err.message);
+          }
+        });
+      }
+      throw error;
     }
   };
 
@@ -48,11 +79,9 @@ const TaskForm = ({ task, onClose }) => {
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-6">
-          {error && (
-            <div className="bg-red-50 text-red-700 p-4 rounded-lg text-sm">
-              {error}
-            </div>
+        <form className="p-6 space-y-6">
+          {successMessage && (
+            <SuccessMessage message={successMessage} />
           )}
 
           <div className="space-y-4">
@@ -62,11 +91,11 @@ const TaskForm = ({ task, onClose }) => {
               </label>
               <input
                 type="text"
-                value={formData.libelle}
-                onChange={(e) => setFormData({...formData, libelle: e.target.value})}
-                className="form-input block w-full"
+                {...getFieldProps('libelle')}
+                className={`form-input block w-full ${hasFieldError('libelle') ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
                 required
               />
+              <FieldError error={getFieldErrorMessage('libelle')} />
             </div>
 
             <div>
@@ -74,11 +103,11 @@ const TaskForm = ({ task, onClose }) => {
                 Description
               </label>
               <textarea
-                value={formData.description}
-                onChange={(e) => setFormData({...formData, description: e.target.value})}
-                className="form-input block w-full h-32"
+                {...getFieldProps('description')}
+                className={`form-input block w-full h-32 ${hasFieldError('description') ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
                 placeholder="Description de la tâche..."
               />
+              <FieldError error={getFieldErrorMessage('description')} />
             </div>
 
             <div>
@@ -86,9 +115,8 @@ const TaskForm = ({ task, onClose }) => {
                 Statut
               </label>
               <select
-                value={formData.status}
-                onChange={(e) => setFormData({...formData, status: e.target.value})}
-                className="form-input block w-full"
+                {...getFieldProps('status')}
+                className={`form-input block w-full ${hasFieldError('status') ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
               >
                 <option value="EN_ATTENTE">En attente</option>
                 <option value="EN_COURS">En cours</option>
@@ -103,16 +131,17 @@ const TaskForm = ({ task, onClose }) => {
               type="button"
               onClick={onClose}
               className="btn btn-secondary"
-              disabled={loading}
+              disabled={isSubmitting}
             >
               Annuler
             </button>
             <button
               type="submit"
-              className="btn btn-primary"
-              disabled={loading}
+              onClick={handleSubmit(onSubmit)}
+              className="btn btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={isSubmitting || !isValid}
             >
-              {loading ? (
+              {isSubmitting ? (
                 <span className="flex items-center">
                   <svg className="animate-spin -ml-1 mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
