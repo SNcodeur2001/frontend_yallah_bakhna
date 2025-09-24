@@ -9,17 +9,29 @@ const TaskList = () => {
   const { tasks, loading, error, filter, searchTerm } = useTask();
   const [searchParams, setSearchParams] = useSearchParams();
   const [currentPage, setCurrentPage] = useState(1);
-  const ITEMS_PER_PAGE = 3;
+  const [itemsPerPage, setItemsPerPage] = useState(parseInt(searchParams.get('perPage')) || 3);
 
   // Utiliser les tâches filtrées du contexte
   const { filteredTasks } = useTask();
 
   // Pagination
-  const totalPages = Math.ceil(filteredTasks.length / ITEMS_PER_PAGE);
+  const totalPages = Math.ceil(filteredTasks.length / itemsPerPage);
   const paginatedTasks = filteredTasks.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
   );
+
+  const handleItemsPerPageChange = (e) => {
+    const newItemsPerPage = parseInt(e.target.value);
+    setItemsPerPage(newItemsPerPage);
+    setCurrentPage(1); // Reset to first page when changing items per page
+    
+    // Update URL
+    const newParams = new URLSearchParams(searchParams);
+    newParams.set('perPage', newItemsPerPage.toString());
+    newParams.delete('page'); // Reset page parameter
+    setSearchParams(newParams, { replace: true });
+  };
 
   // Gestion de la pagination via l'URL
   useEffect(() => {
@@ -71,36 +83,59 @@ const TaskList = () => {
                 ))}
               </div>
 
-              {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="flex justify-center space-x-2 mt-6">
-                  <button
-                    onClick={() => handlePageChange(currentPage - 1)}
-                    disabled={currentPage === 1}
-                    className="px-4 py-2 border rounded-md disabled:opacity-50"
-                  >
-                    Précédent
-                  </button>
-                  {[...Array(totalPages)].map((_, index) => (
-                    <button
-                      key={index + 1}
-                      onClick={() => handlePageChange(index + 1)}
-                      className={`px-4 py-2 border rounded-md ${
-                        currentPage === index + 1 
-                          ? 'bg-primary-600 text-white' 
-                          : 'hover:bg-gray-50'
-                      }`}
+              {/* Pagination et sélection d'items par page */}
+              {filteredTasks.length > 0 && (
+                <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mt-6">
+                  {/* Items per page selector */}
+                  <div className="flex items-center space-x-2">
+                    <label htmlFor="itemsPerPage" className="text-sm text-gray-600">
+                      Éléments par page :
+                    </label>
+                    <select
+                      id="itemsPerPage"
+                      value={itemsPerPage}
+                      onChange={handleItemsPerPageChange}
+                      className="border rounded-md px-2 py-1 text-sm bg-white"
                     >
-                      {index + 1}
-                    </button>
-                  ))}
-                  <button
-                    onClick={() => handlePageChange(currentPage + 1)}
-                    disabled={currentPage === totalPages}
-                    className="px-4 py-2 border rounded-md disabled:opacity-50"
-                  >
-                    Suivant
-                  </button>
+                      <option value="3">3</option>
+                      <option value="6">6</option>
+                      <option value="9">9</option>
+                      <option value="12">12</option>
+                    </select>
+                  </div>
+
+                  {/* Pagination buttons */}
+                  {totalPages > 1 && (
+                    <div className="flex justify-center space-x-2">
+                      <button
+                        onClick={() => handlePageChange(currentPage - 1)}
+                        disabled={currentPage === 1}
+                        className="px-4 py-2 border rounded-md disabled:opacity-50"
+                      >
+                        Précédent
+                      </button>
+                      {[...Array(totalPages)].map((_, index) => (
+                        <button
+                          key={index + 1}
+                          onClick={() => handlePageChange(index + 1)}
+                          className={`px-4 py-2 border rounded-md ${
+                            currentPage === index + 1 
+                              ? 'bg-primary-600 text-white' 
+                              : 'hover:bg-gray-50'
+                          }`}
+                        >
+                          {index + 1}
+                        </button>
+                      ))}
+                      <button
+                        onClick={() => handlePageChange(currentPage + 1)}
+                        disabled={currentPage === totalPages}
+                        className="px-4 py-2 border rounded-md disabled:opacity-50"
+                      >
+                        Suivant
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
