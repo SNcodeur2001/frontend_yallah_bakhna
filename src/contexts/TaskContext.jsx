@@ -11,6 +11,7 @@ export const TaskProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState('ALL');
+  const [searchTerm, setSearchTerm] = useState('');
   const { isAuthenticated } = useAuth();
 
   const fetchTasks = useCallback(async () => {
@@ -106,9 +107,24 @@ export const TaskProvider = ({ children }) => {
   };
 
   const filteredTasks = useMemo(() => {
-    if (filter === 'ALL') return tasks;
-    return tasks.filter(task => task.status === filter);
-  }, [tasks, filter]);
+    let filtered = tasks;
+
+    // Apply status filter
+    if (filter !== 'ALL') {
+      filtered = filtered.filter(task => task.status === filter);
+    }
+
+    // Apply search filter
+    if (searchTerm.trim()) {
+      const searchLower = searchTerm.toLowerCase().trim();
+      filtered = filtered.filter(task =>
+        task.libelle?.toLowerCase().includes(searchLower) ||
+        task.description?.toLowerCase().includes(searchLower)
+      );
+    }
+
+    return filtered;
+  }, [tasks, filter, searchTerm]);
 
   const value = {
     tasks,
@@ -117,6 +133,8 @@ export const TaskProvider = ({ children }) => {
     error,
     filter,
     setFilter,
+    searchTerm,
+    setSearchTerm,
     fetchTasks,
     createTask,
     updateTask,

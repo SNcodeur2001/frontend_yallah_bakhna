@@ -23,7 +23,7 @@ const AttachmentGallery = ({ attachments = [] }) => {
             <img
               src={`${import.meta.env.VITE_API_URL}/uploads/images/${attachment.filename}`}
               alt={attachment.originalName}
-              className="w-full h-full object-cover rounded-md cursor-pointer hover:opacity-75 transition-opacity"
+              className="attachment-image"
               onClick={() => setSelectedImage(attachment)}
             />
           </div>
@@ -32,8 +32,8 @@ const AttachmentGallery = ({ attachments = [] }) => {
 
       {/* Modal pour l'aperçu en grand */}
       {selectedImage && (
-        <div 
-          className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50 p-4"
+        <div
+          className="attachment-modal"
           onClick={() => setSelectedImage(null)}
         >
           <div className="max-w-4xl w-full max-h-[90vh] relative">
@@ -44,7 +44,7 @@ const AttachmentGallery = ({ attachments = [] }) => {
             />
             <button
               onClick={() => setSelectedImage(null)}
-              className="absolute top-4 right-4 text-white hover:text-gray-200"
+              className="attachment-modal-close"
             >
               <ImageIcon className="w-6 h-6" />
             </button>

@@ -219,6 +219,8 @@ const TaskCard = ({ task }) => {
   const [showEditForm, setShowEditForm] = useState(false);
   const [error, setError] = useState(null);
   const [userPermission, setUserPermission] = useState(null);
+  const [isLoadingPermissions, setIsLoadingPermissions] = useState(true);
+  const [permissionError, setPermissionError] = useState(null);
 
   const { markAsComplete, deleteTask } = useTask();
   const navigate = useNavigate();
@@ -240,20 +242,33 @@ const TaskCard = ({ task }) => {
   // Récupérer la permission de l'utilisateur courant sur cette tâche
   useEffect(() => {
     const fetchUserPermission = async () => {
+      setIsLoadingPermissions(true);
+      setPermissionError(null);
+
       try {
+        console.log("Récupération des permissions pour la tâche:", task.id, "utilisateur:", user.id);
         const permissions = await taskService.getTaskPermissions(task.id);
+        console.log("Permissions reçues:", permissions);
+
         const permissionObj = permissions.find(p => String(p.userId) === String(user.id));
         const permissionType = permissionObj?.permission?.toUpperCase() || null;
+
+        console.log("Permission trouvée:", permissionType, "pour l'utilisateur:", user.id);
         setUserPermission(permissionType);
-        console.log("Permission récupérée:", permissionType);
       } catch (error) {
-        console.error("Erreur lors de la récupération des permissions", error);
+        console.error("Erreur lors de la récupération des permissions:", error);
+        setPermissionError(error.message);
+        // En cas d'erreur, on utilise seulement la logique isCreator
         setUserPermission(null);
+      } finally {
+        setIsLoadingPermissions(false);
       }
     };
 
     if (user && task.id) {
       fetchUserPermission();
+    } else {
+      setIsLoadingPermissions(false);
     }
   }, [user, task.id]);
 
@@ -297,40 +312,45 @@ const TaskCard = ({ task }) => {
 
   return (
     <>
-      <div className="bg-white rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200 border border-gray-200 overflow-hidden h-[320px] flex flex-col">
-        <div className="p-4 flex flex-col flex-1">
+      <div className="task-card">
+        <div className="task-card-inner">
           {error && (
-            <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-md flex items-start space-x-2">
-              <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
-              <p className="text-sm text-red-600">{error}</p>
+            <div className="error-message">
+              <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
+              <p className="text-xs text-red-600">{error}</p>
             </div>
           )}
 
-          <div className="flex justify-between items-start mb-3">
-            <h3 className="text-lg font-semibold text-gray-900 break-words flex-1 mr-3 line-clamp-2">
+          <div className="task-header">
+            <h3 className="task-title">
               {task.libelle}
             </h3>
             <span
-              className={`px-2 py-1 rounded-full text-xs font-medium whitespace-nowrap flex-shrink-0 ${
+              className={`task-status ${
                 task.status === "TERMINE"
-                  ? "bg-green-100 text-green-800"
-                  : "bg-blue-100 text-blue-800"
+                  ? "task-status-completed"
+                  : "task-status-pending"
               }`}
             >
               {task.status === "TERMINE" ? "Terminé" : "En cours"}
             </span>
           </div>
 
-          <p className="text-gray-600 mb-4 break-words line-clamp-3 flex-1">
+          <p className="task-description">
             {task.description}
           </p>
 
           <AttachmentGallery attachments={attachments} />
 
-          <div className="flex flex-wrap justify-between items-center gap-3 pt-3 border-t border-gray-100 mt-auto">
-            <div className="flex items-center text-sm text-gray-500 whitespace-nowrap">
+          <div className="task-actions">
+            <div className="task-date">
               <Clock className="w-4 h-4 mr-1 flex-shrink-0" />
-              <span>{new Date(task.createdAt).toLocaleDateString()}</span>
+              <span>
+                {task.createdAt && !isNaN(new Date(task.createdAt).getTime())
+                  ? new Date(task.createdAt).toLocaleDateString()
+                  : ''
+                }
+              </span>
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
@@ -338,21 +358,22 @@ const TaskCard = ({ task }) => {
                 <button
                   onClick={handleMarkComplete}
                   disabled={isLoading}
-                  className="inline-flex items-center px-2 py-1 bg-green-50 text-green-700 text-sm font-medium rounded-md hover:bg-green-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50"
+                  className="btn-complete"
                 >
                   <Check className="w-4 h-4" />
                   <span className="sr-only">Terminer</span>
                 </button>
               )}
 
-              {(isCreator || canModify) && (
+              {/* Boutons affichés seulement quand les permissions sont chargées */}
+              {isCreator && !isLoadingPermissions && (
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
                     setShowEditForm(true);
                   }}
                   disabled={isLoading}
-                  className="inline-flex items-center px-2 py-1 bg-blue-50 text-blue-700 text-sm font-medium rounded-md hover:bg-blue-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+                  className="btn-edit"
                   title="Modifier"
                 >
                   <Edit2 className="w-4 h-4" />
@@ -360,11 +381,26 @@ const TaskCard = ({ task }) => {
                 </button>
               )}
 
-              {(isCreator || canDelete) && (
+              {canModify && !isLoadingPermissions && !isCreator && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowEditForm(true);
+                  }}
+                  disabled={isLoading}
+                  className="btn-edit"
+                  title="Modifier (permissions)"
+                >
+                  <Edit2 className="w-4 h-4" />
+                  <span className="sr-only">Modifier</span>
+                </button>
+              )}
+
+              {(isCreator || canDelete) && !isLoadingPermissions && (
                 <button
                   onClick={handleDelete}
                   disabled={isLoading}
-                  className="inline-flex items-center px-2 py-1 bg-red-50 text-red-700 text-sm font-medium rounded-md hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50"
+                  className="btn-delete"
                   title="Supprimer"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -377,7 +413,7 @@ const TaskCard = ({ task }) => {
                   e.stopPropagation();
                   navigate(`/tasks/${task.id}`);
                 }}
-                className="inline-flex items-center px-2 py-1 bg-gray-50 text-gray-700 text-sm font-medium rounded-md hover:bg-gray-100"
+                className="btn-view"
                 title="Voir les détails"
               >
                 <Eye className="w-4 h-4" />

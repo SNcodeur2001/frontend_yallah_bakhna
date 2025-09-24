@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Edit, Trash2, Users, Paperclip } from "lucide-react";
 import { useTask } from "../contexts/TaskContext";
+import { useAuth } from "../contexts/AuthContext";
 import PermissionsList from "../components/permissions/PermissionsList";
 import AttachmentList from "../components/attachements/AttachmentList";
 import LoadingSpinner from "../components/common/LoadingSpinner";
@@ -10,9 +11,13 @@ const TaskDetailsPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { tasks } = useTask();
+  const { user } = useAuth();
   const [task, setTask] = useState(null);
   const [activeTab, setActiveTab] = useState("details");
   const [loading, setLoading] = useState(true);
+
+  // Vérifier si l'utilisateur est le créateur de la tâche
+  const isCreator = user?.id === task?.userId;
 
   useEffect(() => {
     // Find task from context instead of API
@@ -25,9 +30,17 @@ const TaskDetailsPage = () => {
     setLoading(false);
   }, [id, tasks]);
 
+  // Rediriger vers l'onglet détails si l'utilisateur n'est pas créateur et que l'onglet permissions est actif
+  useEffect(() => {
+    if (task && activeTab === "permissions" && !isCreator) {
+      setActiveTab("details");
+    }
+  }, [task, activeTab, isCreator]);
+
+  // Onglets conditionnels - permissions seulement pour les créateurs
   const tabs = [
     { id: "details", label: "Détails", icon: Edit },
-    { id: "permissions", label: "Permissions", icon: Users },
+    ...(isCreator ? [{ id: "permissions", label: "Permissions", icon: Users }] : []),
     { id: "attachments", label: "Pièces jointes", icon: Paperclip },
   ];
 
@@ -127,7 +140,17 @@ const TaskDetailsPage = () => {
           </div>
         )}
 
-        {activeTab === "permissions" && <PermissionsList taskId={task.id} />}
+        {activeTab === "permissions" && isCreator && <PermissionsList taskId={task.id} />}
+
+        {activeTab === "permissions" && !isCreator && (
+          <div className="text-center py-12">
+            <Users className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 mb-2">Permissions non accessibles</h3>
+            <p className="text-gray-600">
+              Seuls les créateurs de tâches peuvent gérer les permissions.
+            </p>
+          </div>
+        )}
 
         {activeTab === "attachments" && <AttachmentList taskId={task.id} />}
       </div>

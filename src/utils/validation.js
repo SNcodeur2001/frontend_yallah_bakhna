@@ -355,6 +355,22 @@ export const ValidationSchemas = {
       maxLength: 1000,
       message: 'Le message doit contenir entre 10 et 1000 caractères'
     })
+  },
+
+  attachment: {
+    file: (value) => validateFile(value)
+  },
+
+  profile: {
+    prenom: (value) => validateName(value, 'prénom'),
+    nom: (value) => validateName(value, 'nom'),
+    email: (value) => validateEmail(value),
+    phone: (value) => validatePhone(value),
+    bio: (value) => validateField('biographie', value, {
+      required: false,
+      maxLength: 500,
+      message: 'La biographie ne peut pas dépasser 500 caractères'
+    })
   }
 };
 
@@ -368,3 +384,5 @@ export const getFieldError = (fieldErrors) => {
 export const hasFormErrors = (errors) => {
   return Object.keys(errors).some(field => errors[field] && errors[field].length > 0);
 };
+
+

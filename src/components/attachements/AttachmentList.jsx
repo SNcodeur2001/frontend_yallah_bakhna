@@ -130,8 +130,8 @@ const AttachmentList = ({ taskId }) => {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center p-4">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-500"></div>
+      <div className="attachment-upload-loading">
+        <div className="attachment-list-loading"></div>
       </div>
     );
   }
@@ -141,8 +141,8 @@ const AttachmentList = ({ taskId }) => {
       {renderError()}
 
       <div className="flex justify-between items-center">
-        <h3 className="text-lg font-medium">Pièces jointes</h3>
-        <label className="inline-flex items-center px-3 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 cursor-pointer">
+        <h3 className="attachment-list-header">Pièces jointes</h3>
+        <label className="attachment-upload-button">
           <Upload className="w-4 h-4 mr-2" />
           <span>Ajouter un fichier</span>
           <input
@@ -161,7 +161,7 @@ const AttachmentList = ({ taskId }) => {
           {attachments.map((attachment) => (
             <div
               key={attachment.id}
-              className="flex items-center justify-between p-3 border rounded-lg bg-gray-50"
+              className="attachment-upload-item"
             >
               <div className="flex items-center space-x-3">
                 <File className="w-5 h-5 text-gray-400" />
@@ -185,9 +185,9 @@ const AttachmentList = ({ taskId }) => {
       )}
 
       {uploading && (
-        <div className="flex justify-center items-center py-4">
-          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary-500"></div>
-          <span className="ml-2 text-sm text-gray-600">Envoi en cours...</span>
+        <div className="attachment-upload-loading">
+          <div className="attachment-upload-spinner"></div>
+          <span className="attachment-upload-text">Envoi en cours...</span>
         </div>
       )}
     </div>

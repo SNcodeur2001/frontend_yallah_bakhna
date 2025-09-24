@@ -27,8 +27,8 @@ const AttachmentItem = ({ attachment, onDelete }) => {
   };
 
   return (
-    <div className="flex items-center justify-between p-4 bg-white rounded-lg border border-gray-200 hover:border-gray-300 transition-colors">
-      <div className="flex items-center space-x-3">
+    <div className="attachment-item">
+      <div className="attachment-actions">
         <div className="text-2xl">
           {getFileIcon(attachment.type)}
         </div>
@@ -41,19 +41,19 @@ const AttachmentItem = ({ attachment, onDelete }) => {
           </p>
         </div>
       </div>
-      
+
       <div className="flex items-center space-x-2">
         <button
           onClick={handleDownload}
-          className="p-2 text-gray-500 hover:text-primary-600 hover:bg-gray-50 rounded-lg transition-colors"
+          className="attachment-button"
           title="Télécharger"
         >
           <Download size={18} />
         </button>
-        
+
         <button
           onClick={handleDelete}
-          className="p-2 text-gray-500 hover:text-red-600 hover:bg-gray-50 rounded-lg transition-colors"
+          className="attachment-delete-button"
           title="Supprimer"
         >
           <Trash2 size={18} />

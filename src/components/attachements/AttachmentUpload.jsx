@@ -126,7 +126,7 @@ const AttachmentUpload = ({ taskId, onUpload }) => {
             ) : (
               <>
                 Glissez une image ici ou{' '}
-                <span className="text-primary-500 hover:text-primary-600 font-medium">
+                <span className="attachment-upload-dropzone">
                   cliquez pour parcourir
                 </span>
               </>
@@ -139,9 +139,9 @@ const AttachmentUpload = ({ taskId, onUpload }) => {
       </div>
 
       {uploading && (
-        <div className="flex items-center justify-center py-3 bg-blue-50 rounded-lg border border-blue-200">
-          <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-primary-500"></div>
-          <span className="ml-3 text-sm font-medium text-blue-700">
+        <div className="attachment-upload-status">
+          <div className="attachment-upload-spinner-small"></div>
+          <span className="attachment-upload-status-text">
             Upload en cours, veuillez patienter...
           </span>
         </div>
