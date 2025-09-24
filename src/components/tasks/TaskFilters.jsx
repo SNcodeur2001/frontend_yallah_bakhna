@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useTask } from '../../contexts/TaskContext';
-import { Search, X } from 'lucide-react';
+import { Search } from 'lucide-react';
 import UnifiedInput from '../common/UnifiedInput';
 
 const TaskFilters = () => {
@@ -24,6 +24,10 @@ const TaskFilters = () => {
   const handleClearSearch = () => {
     setLocalSearchTerm('');
     setSearchTerm('');
+  };
+
+  const handleFilterChange = (newFilter) => {
+    setFilter(newFilter);
   };
 
   const filterOptions = [
@@ -55,7 +59,7 @@ const TaskFilters = () => {
         {filterOptions.map((option) => (
           <button
             key={option.value}
-            onClick={() => setFilter(option.value)}
+            onClick={() => handleFilterChange(option.value)}
             className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
               filter === option.value
                 ? 'bg-primary-500 text-white'

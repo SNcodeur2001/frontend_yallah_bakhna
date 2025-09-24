@@ -23,7 +23,8 @@ const TaskForm = ({ task, onClose }) => {
     getFieldProps,
     getFieldErrorMessage,
     hasFieldError,
-    setFieldError
+    setFieldError,
+    resetForm
   } = useFormValidation(
     {
       libelle: task?.libelle || '',
@@ -50,8 +51,15 @@ const TaskForm = ({ task, onClose }) => {
       } else {
         await createTask(formData);
         setSuccessMessage('Tâche créée avec succès !');
+        // Reset form for creating another task instead of closing
         setTimeout(() => {
-          onClose();
+          setSuccessMessage('');
+          // Reset form values completely
+          resetForm({
+            libelle: '',
+            description: '',
+            status: 'EN_ATTENTE'
+          });
         }, 1500);
       }
     } catch (error) {
@@ -63,7 +71,7 @@ const TaskForm = ({ task, onClose }) => {
           }
         });
       }
-      
+
       // Gérer les erreurs de permission
       if (error.response?.status === 403) {
         setError(error.response.data.message || 'Vous n\'avez pas la permission de modifier cette tâche');
@@ -170,6 +178,30 @@ const TaskForm = ({ task, onClose }) => {
               )}
             </button>
           </div>
+
+          {/* Success message with create another option */}
+          {successMessage && !task && (
+            <div className="mt-4 p-3 bg-green-50 border border-green-200 rounded-md">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-green-700">{successMessage}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSuccessMessage('');
+                    // Reset form values completely for creating another task
+                    resetForm({
+                      libelle: '',
+                      description: '',
+                      status: 'EN_ATTENTE'
+                    });
+                  }}
+                  className="text-sm text-green-600 hover:text-green-800 font-medium"
+                >
+                  Créer une autre tâche
+                </button>
+              </div>
+            </div>
+          )}
         </form>
       </div>
     </div>

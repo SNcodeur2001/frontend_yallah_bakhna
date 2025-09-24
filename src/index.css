@@ -955,18 +955,19 @@ body {
   overflow: hidden;
   border: none;
   cursor: pointer;
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.task-form-submit:not(:disabled) {
   opacity: 1;
   cursor: pointer;
 }
 
-.task-form-submit:not(:disabled):hover {
+.task-form-submit:hover {
   box-shadow: 0 20px 25px -5px rgba(59, 130, 246, 0.3);
   transform: scale(1.05);
+}
+
+.task-form-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .attachment-upload-dropzone {

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTask } from '../contexts/TaskContext';
 import TaskStats from '../components/tasks/TaskStats';
@@ -12,9 +13,50 @@ import { Plus, Users, Paperclip, CheckSquare } from 'lucide-react';
 
 const DashboardPage = () => {
   const { user } = useAuth();
-  const { error: taskError, clearError } = useTask();
+  const { error: taskError, clearError, filter, setFilter, searchTerm, setSearchTerm } = useTask();
   const [showTaskForm, setShowTaskForm] = useState(false);
   const [activeSection, setActiveSection] = useState('tasks');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [currentPage, setCurrentPage] = useState(1);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
+
+  // Initialize state from URL on component mount
+  useEffect(() => {
+    const urlSearch = searchParams.get('search') || '';
+    const urlFilter = searchParams.get('filter') || 'ALL';
+    const urlPage = parseInt(searchParams.get('page')) || 1;
+
+    if (isInitialLoad) {
+      setSearchTerm(urlSearch);
+      setFilter(urlFilter);
+      setCurrentPage(urlPage);
+      setIsInitialLoad(false);
+    }
+  }, [searchParams, setSearchTerm, setFilter, isInitialLoad]);
+
+  // Sync URL with state changes
+  useEffect(() => {
+    if (isInitialLoad) return;
+
+    const newSearchParams = new URLSearchParams();
+
+    if (searchTerm) {
+      newSearchParams.set('search', searchTerm);
+    }
+    if (filter && filter !== 'ALL') {
+      newSearchParams.set('filter', filter);
+    }
+    if (currentPage > 1) {
+      newSearchParams.set('page', currentPage.toString());
+    }
+
+    const currentParams = searchParams.toString();
+    const newParams = newSearchParams.toString();
+
+    if (currentParams !== newParams) {
+      setSearchParams(newSearchParams, { replace: true });
+    }
+  }, [searchTerm, filter, currentPage, isInitialLoad, searchParams, setSearchParams]);
 
   return (
     <div className="space-y-4 fade-in">
@@ -98,7 +140,10 @@ const DashboardPage = () => {
               <TaskFilters />
             </div>
           </div>
-          <TaskList />
+          <TaskList
+            currentPage={currentPage}
+            onPageChange={setCurrentPage}
+          />
         </div>
       )}
 
