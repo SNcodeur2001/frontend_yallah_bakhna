@@ -4,6 +4,7 @@ import { X, Check, AlertCircle } from 'lucide-react';
 import { useFormValidation } from '../../hooks/useFormValidation';
 import { ValidationSchemas } from '../../utils/validation';
 import ErrorMessage, { FieldError, SuccessMessage } from '../common/ErrorMessage';
+import UnifiedInput from '../common/UnifiedInput';
 
 const TaskForm = ({ task, onClose }) => {
   const { createTask, updateTask } = useTask();
@@ -101,50 +102,41 @@ const TaskForm = ({ task, onClose }) => {
         )}
 
         {/* Form */}
-        <form className="p-6 space-y-6">
+        <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-6">
           {successMessage && (
             <SuccessMessage message={successMessage} />
           )}
 
           <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Titre
-              </label>
-              <input
-                type="text"
-                {...getFieldProps('libelle')}
-                className={`form-input block w-full ${hasFieldError('libelle') ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
-                required
-              />
-              <FieldError error={getFieldErrorMessage('libelle')} />
-            </div>
+            <UnifiedInput
+              type="text"
+              label="Titre"
+              placeholder=""
+              required
+              fieldProps={getFieldProps('libelle')}
+              fieldError={getFieldErrorMessage('libelle')}
+            />
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Description
-              </label>
-              <textarea
-                {...getFieldProps('description')}
-                className={`form-input block w-full h-32 ${hasFieldError('description') ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
-                placeholder="Description de la tâche..."
-              />
-              <FieldError error={getFieldErrorMessage('description')} />
-            </div>
+            <UnifiedInput
+              type="textarea"
+              label="Description"
+              placeholder="Description de la tâche..."
+              rows={5}
+              fieldProps={getFieldProps('description')}
+              fieldError={getFieldErrorMessage('description')}
+            />
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Statut
-              </label>
-              <select
-                {...getFieldProps('status')}
-                className={`form-input block w-full ${hasFieldError('status') ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : ''}`}
-              >
-                <option value="EN_ATTENTE">En attente</option>
-                <option value="EN_COURS">En cours</option>
-                <option value="TERMINE">Terminé</option>
-              </select>
-            </div>
+            <UnifiedInput
+              type="select"
+              label="Statut"
+              fieldProps={getFieldProps('status')}
+              fieldError={getFieldErrorMessage('status')}
+              options={[
+                { value: 'EN_ATTENTE', label: 'En attente' },
+                { value: 'EN_COURS', label: 'En cours' },
+                { value: 'TERMINE', label: 'Terminé' }
+              ]}
+            />
           </div>
 
           {/* Actions */}
@@ -159,7 +151,6 @@ const TaskForm = ({ task, onClose }) => {
             </button>
             <button
               type="submit"
-              onClick={handleSubmit(onSubmit)}
               className="task-form-submit"
               disabled={isSubmitting || !isValid}
             >

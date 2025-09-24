@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTask } from '../../contexts/TaskContext';
 import { Search, X } from 'lucide-react';
+import UnifiedInput from '../common/UnifiedInput';
 
 const TaskFilters = () => {
   const { filter, setFilter, searchTerm, setSearchTerm, tasks } = useTask();
@@ -35,26 +36,19 @@ const TaskFilters = () => {
   return (
     <div className="space-y-4 mb-6">
       {/* Search Input */}
-      <div className="relative">
-        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-          <Search className="h-5 w-5 text-gray-400" />
-        </div>
-        <input
-          type="text"
-          placeholder="Rechercher des tâches..."
-          value={localSearchTerm}
-          onChange={(e) => setLocalSearchTerm(e.target.value)}
-          className="block w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg leading-5 bg-white placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-primary-500 focus:border-primary-500"
-        />
-        {localSearchTerm && (
-          <button
-            onClick={handleClearSearch}
-            className="absolute inset-y-0 right-0 pr-3 flex items-center"
-          >
-            <X className="h-5 w-5 text-gray-400 hover:text-gray-600" />
-          </button>
-        )}
-      </div>
+      <UnifiedInput
+        type="search"
+        placeholder="Rechercher des tâches..."
+        fieldProps={{
+          name: 'search',
+          value: localSearchTerm,
+          onChange: (e) => setLocalSearchTerm(e.target.value),
+          onBlur: () => {}
+        }}
+        onClearSearch={handleClearSearch}
+        showClearButton={true}
+        leftIcon={<Search className="h-5 w-5 text-gray-400" />}
+      />
 
       {/* Filter Buttons */}
       <div className="flex flex-wrap gap-2">
