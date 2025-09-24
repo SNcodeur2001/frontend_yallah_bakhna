@@ -19,13 +19,16 @@
 
 //   useEffect(() => {
 //     const fetchAttachments = async () => {
+//       if (!task.id) return;
+
 //       try {
 //         const response = await taskService.getAttachments(task.id);
-//         setAttachments(response.data || []);
+//         // S'assurer que nous avons un tableau d'attachements
+//         const attachmentsData = response.data?.data || response.data || [];
+//         setAttachments(Array.isArray(attachmentsData) ? attachmentsData : []);
 //       } catch (error) {
 //         console.error("Erreur lors du chargement des images:", error);
-//       } finally {
-//         setIsLoading(false);
+//         setAttachments([]);
 //       }
 //     };
 
@@ -228,11 +231,16 @@ const TaskCard = ({ task }) => {
   // Récupérer les pièces jointes
   useEffect(() => {
     const fetchAttachments = async () => {
+      if (!task.id) return;
+
       try {
         const response = await taskService.getAttachments(task.id);
-        setAttachments(response.data || []);
+        // S'assurer que nous avons un tableau d'attachements
+        const attachmentsData = response.data?.data || response.data || [];
+        setAttachments(Array.isArray(attachmentsData) ? attachmentsData : []);
       } catch (error) {
         console.error("Erreur lors du chargement des images:", error);
+        setAttachments([]);
       }
     };
 
