@@ -304,42 +304,46 @@ export const ValidationSchemas = {
   },
 
   task: {
-    libelle: {
+    libelle: (value) => validateField('libelle', value, {
       required: true,
       minLength: 3,
       maxLength: 100,
       message: "Le titre doit contenir entre 3 et 100 caractères"
-    },
-    description: {
+    }),
+    description: (value) => validateField('description', value, {
       required: false,
       maxLength: 500,
       message: "La description ne doit pas dépasser 500 caractères"
-    },
-    status: {
+    }),
+    status: (value) => validateField('status', value, {
       required: true,
       pattern: /^(EN_ATTENTE|EN_COURS|TERMINE)$/,
       message: "Statut invalide"
-    },
-    dateDebut: {
-      required: false,
-      validate: (value) => {
-        if (!value) return true;
-        const date = new Date(value);
-        return !isNaN(date.getTime()) || "Date de début invalide";
+    }),
+    dateDebut: (value) => {
+      const errors = [];
+      if (!value) return errors;
+      const date = new Date(value);
+      if (isNaN(date.getTime())) {
+        errors.push(new ValidationError('dateDebut', "Date de début invalide"));
       }
+      return errors;
     },
-    dateFin: {
-      required: false,
-      validate: (value, data) => {
-        if (!value) return true;
-        const fin = new Date(value);
-        const debut = new Date(data.dateDebut);
-        if (isNaN(fin.getTime())) return "Date de fin invalide";
-        if (data.dateDebut && fin < debut) {
-          return "La date de fin doit être postérieure à la date de début";
+    dateFin: (value, formData) => {
+      const errors = [];
+      if (!value) return errors;
+      const fin = new Date(value);
+      if (isNaN(fin.getTime())) {
+        errors.push(new ValidationError('dateFin', "Date de fin invalide"));
+        return errors;
+      }
+      if (formData.dateDebut) {
+        const debut = new Date(formData.dateDebut);
+        if (fin < debut) {
+          errors.push(new ValidationError('dateFin', "La date de fin doit être postérieure à la date de début"));
         }
-        return true;
       }
+      return errors;
     }
   },
 

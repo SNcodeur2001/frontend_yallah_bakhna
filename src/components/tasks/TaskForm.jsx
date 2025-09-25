@@ -17,13 +17,14 @@ const TaskForm = ({ task, onClose }) => {
   const chunksRef = useRef([]);
 
   const {
-    formData,
+    values: formData,
     errors: fieldErrors,
     handleSubmit,
     getFieldProps,
     getFieldErrorMessage,
     setFieldError,
     isValid,
+    isSubmitting,
   } = useFormValidation(
     {
       libelle: task?.libelle || "",
