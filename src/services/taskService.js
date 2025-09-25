@@ -199,4 +199,15 @@ export const taskService = {
       );
     }
   },
+
+  // Get all completed tasks
+  getCompletedTasks: async () => {
+    try {
+      const response = await api.get('/taches/terminees');
+      return response.data;
+    } catch (error) {
+      console.error('Erreur getCompletedTasks:', error.response?.data);
+      throw error;
+    }
+  },
 };

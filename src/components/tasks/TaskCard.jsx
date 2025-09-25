@@ -97,6 +97,7 @@ const TaskCard = ({ task }) => {
           </div>
         )}
 
+        {/* Header */}
         <div className="task-header flex justify-between items-center mb-2">
           <h3 className="task-title font-semibold">{task.libelle}</h3>
           <span
@@ -110,7 +111,10 @@ const TaskCard = ({ task }) => {
           </span>
         </div>
 
-        <p className="task-description text-gray-700 mb-3">{task.description}</p>
+        {/* Description */}
+        {task.description && (
+          <p className="task-description text-gray-700 mb-3">{task.description}</p>
+        )}
 
         {/* Media : Audio + Images */}
         <div className="task-media flex flex-col gap-3 mb-3">
@@ -119,7 +123,6 @@ const TaskCard = ({ task }) => {
             <div className="task-audio p-3 bg-gray-50 border border-gray-200 rounded-md flex items-center gap-3">
               <audio controls className="w-full">
                 <source src={task.audioUrl} type="audio/mpeg" />
-                Votre navigateur ne supporte pas la lecture audio.
               </audio>
               <span
                 className="text-sm text-gray-600 truncate"
@@ -132,15 +135,15 @@ const TaskCard = ({ task }) => {
 
           {/* Images */}
           {attachments.length > 0 && (
-            <div className="task-images grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div className="task-images grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-60 overflow-y-auto">
               {attachments
                 .filter((att) => att.mimetype.startsWith("image/"))
                 .map((att) => (
                   <img
                     key={att.filename}
-                    src={att.fileUrl} // <-- ici le fileUrl créé dans le backend
+                    src={`${import.meta.env.VITE_API_URL1}/uploads/images/${att.filename}`}
                     alt={att.originalName}
-                    className="w-full h-24 object-cover rounded-md border border-gray-200"
+                    className="w-full h-40 object-cover rounded-md border"
                   />
                 ))}
             </div>
@@ -152,8 +155,7 @@ const TaskCard = ({ task }) => {
           <div className="task-date flex items-center gap-1 text-gray-500 text-sm">
             <Clock className="w-4 h-4" />
             <span>
-              {task.createdAt &&
-              !isNaN(new Date(task.createdAt).getTime())
+              {task.createdAt && !isNaN(new Date(task.createdAt).getTime())
                 ? new Date(task.createdAt).toLocaleDateString()
                 : ""}
             </span>

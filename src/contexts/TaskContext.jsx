@@ -12,6 +12,7 @@ export const TaskProvider = ({ children }) => {
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState('ALL');
   const [searchTerm, setSearchTerm] = useState('');
+  const [recentlyCompletedTasks, setRecentlyCompletedTasks] = useState([]);
   const { isAuthenticated } = useAuth();
 
   const fetchTasks = useCallback(async () => {
@@ -87,13 +88,25 @@ export const TaskProvider = ({ children }) => {
     }
   };
 
-  const markAsComplete = async (id) => {
+  // Fonction pour marquer une tâche comme terminée
+  const markAsComplete = async (taskId) => {
     setError(null);
     try {
-      const response = await taskService.markAsComplete(id);
-      setTasks(prev => prev.map(task =>
-        task.id === id ? { ...task, status: 'TERMINE' } : task
-      ));
+      const response = await taskService.markAsComplete(taskId);
+      setTasks(prevTasks => 
+        prevTasks.map(task => 
+          task.id === taskId 
+            ? { ...task, status: 'TERMINE', updatedAt: new Date().toISOString() }
+            : task
+        )
+      );
+
+      // Ajouter aux notifications récentes
+      setRecentlyCompletedTasks(prev => [
+        { ...response.data, updatedAt: new Date().toISOString() },
+        ...prev
+      ]);
+
       return response.data;
     } catch (error) {
       const formattedError = formatError(error);
@@ -140,7 +153,8 @@ export const TaskProvider = ({ children }) => {
     updateTask,
     deleteTask,
     markAsComplete,
-    clearError
+    clearError,
+    recentlyCompletedTasks,
   };
 
   return (

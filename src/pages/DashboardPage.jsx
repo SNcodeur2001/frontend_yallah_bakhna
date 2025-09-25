@@ -10,6 +10,7 @@ import PermissionsList from '../components/permissions/PermissionsList';
 import AttachmentList from '../components/attachements/AttachmentList';
 import ErrorMessage from '../components/common/ErrorMessage';
 import { Plus, Users, Paperclip, CheckSquare } from 'lucide-react';
+import NotificationBell from '../components/notifications/NotificationBell';
 
 const DashboardPage = () => {
   const { user } = useAuth();
@@ -82,13 +83,16 @@ const DashboardPage = () => {
             </p>
           </div>
 
-          <button
-            onClick={() => setShowTaskForm(true)}
-            className="btn btn-primary flex items-center space-x-2 px-6 py-3"
-          >
-            <Plus className="w-5 h-5" />
-            <span>Nouvelle tâche</span>
-          </button>
+          <div className="flex items-center space-x-4">
+            <NotificationBell />
+            <button
+              onClick={() => setShowTaskForm(true)}
+              className="btn btn-primary flex items-center space-x-2 px-6 py-3"
+            >
+              <Plus className="w-5 h-5" />
+              <span>Nouvelle tâche</span>
+            </button>
+          </div>
         </div>
       </div>
 

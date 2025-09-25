@@ -17,29 +17,25 @@ const TaskForm = ({ task, onClose }) => {
   const chunksRef = useRef([]);
 
   const {
-    values,
-    errors,
-    touched,
-    isValid,
-    isSubmitting,
-    handleChange,
-    handleBlur,
+    formData,
+    errors: fieldErrors,
     handleSubmit,
     getFieldProps,
     getFieldErrorMessage,
     setFieldError,
-    resetForm,
+    isValid,
   } = useFormValidation(
     {
       libelle: task?.libelle || "",
       description: task?.description || "",
       status: task?.status || "EN_ATTENTE",
+      dateDebut: task?.dateDebut || "",
+      dateFin: task?.dateFin || "",
     },
     ValidationSchemas.task,
     {
       validateOnChange: true,
       validateOnBlur: true,
-      validateOnSubmit: true,
     }
   );
 
@@ -80,12 +76,29 @@ const TaskForm = ({ task, onClose }) => {
         return;
       }
 
+      // Validation des dates
+      if (formData.dateDebut && formData.dateFin) {
+        const debut = new Date(formData.dateDebut);
+        const fin = new Date(formData.dateFin);
+        
+        if (fin < debut) {
+          setError("La date de fin doit être postérieure à la date de début");
+          return;
+        }
+      }
+
       // Ajout des données au FormData
       dataToSend.append("libelle", formData.libelle.trim());
       if (formData.description) {
         dataToSend.append("description", formData.description.trim());
       }
       dataToSend.append("status", formData.status || "EN_ATTENTE");
+      if (formData.dateDebut) {
+        dataToSend.append("dateDebut", new Date(formData.dateDebut).toISOString());
+      }
+      if (formData.dateFin) {
+        dataToSend.append("dateFin", new Date(formData.dateFin).toISOString());
+      }
       
       // Ajout du fichier audio si présent
       if (audioFile) {
@@ -117,8 +130,8 @@ const TaskForm = ({ task, onClose }) => {
   };
 
   return (
-    <div className="task-form-modal">
-      <div className="task-form-container">
+    <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+      <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
         {/* Header */}
         <div className="task-form-header">
           <h3 className="task-form-title">
@@ -143,7 +156,7 @@ const TaskForm = ({ task, onClose }) => {
         )}
 
         {/* Formulaire */}
-        <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-6">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {successMessage && <SuccessMessage message={successMessage} />}
 
           <div className="space-y-4">
@@ -174,6 +187,22 @@ const TaskForm = ({ task, onClose }) => {
                 { value: "TERMINE", label: "Terminé" },
               ]}
             />
+
+            <div className="grid grid-cols-2 gap-4">
+              <UnifiedInput
+                type="datetime-local"
+                label="Date de début"
+                fieldProps={getFieldProps("dateDebut")}
+                fieldError={getFieldErrorMessage("dateDebut")}
+              />
+
+              <UnifiedInput
+                type="datetime-local"
+                label="Date de fin"
+                fieldProps={getFieldProps("dateFin")}
+                fieldError={getFieldErrorMessage("dateFin")}
+              />
+            </div>
 
             {/* Enregistrement audio */}
             <div className="audio-recorder">

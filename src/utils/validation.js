@@ -304,13 +304,43 @@ export const ValidationSchemas = {
   },
 
   task: {
-    libelle: (value) => validateTaskTitle(value),
-    description: (value) => validateTaskDescription(value),
-    status: (value) => validateField('statut', value, {
+    libelle: {
+      required: true,
+      minLength: 3,
+      maxLength: 100,
+      message: "Le titre doit contenir entre 3 et 100 caractères"
+    },
+    description: {
+      required: false,
+      maxLength: 500,
+      message: "La description ne doit pas dépasser 500 caractères"
+    },
+    status: {
       required: true,
       pattern: /^(EN_ATTENTE|EN_COURS|TERMINE)$/,
-      message: 'Le statut doit être EN_ATTENTE, EN_COURS ou TERMINE'
-    })
+      message: "Statut invalide"
+    },
+    dateDebut: {
+      required: false,
+      validate: (value) => {
+        if (!value) return true;
+        const date = new Date(value);
+        return !isNaN(date.getTime()) || "Date de début invalide";
+      }
+    },
+    dateFin: {
+      required: false,
+      validate: (value, data) => {
+        if (!value) return true;
+        const fin = new Date(value);
+        const debut = new Date(data.dateDebut);
+        if (isNaN(fin.getTime())) return "Date de fin invalide";
+        if (data.dateDebut && fin < debut) {
+          return "La date de fin doit être postérieure à la date de début";
+        }
+        return true;
+      }
+    }
   },
 
   permission: {
